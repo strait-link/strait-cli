@@ -54,6 +54,16 @@ test('an empty project says so', async () => {
   assert.match(out.text, /No old links found/);
 });
 
+test('a Firebase long link is found; big files are reported, not silently skipped', async () => {
+  const dir = project({ 'a.ts': "open('https://hilltop.page.link/?link=https://hilltop.in/a&apn=in.hilltop.app')", 'big.js': 'x'.repeat(1024 * 1024 + 1) });
+  const r = scanProject(dir);
+  assert.deepEqual(r.links.map((l) => l.url), ['https://hilltop.page.link/?link=https://hilltop.in/a&apn=in.hilltop.app']);
+  assert.equal(r.skippedLargeFiles, 1);
+  const out = sink();
+  await main(['scan', dir], { stdout: out, stderr: sink(), env: {}, isTTY: false });
+  assert.match(out.text, /Skipped 1 file over 1 MB/);
+});
+
 test('tools by host', () => {
   assert.equal(toolOf('x.onelink.me'), 'AppsFlyer');
   assert.equal(toolOf('app.adjust.com'), 'Adjust');
