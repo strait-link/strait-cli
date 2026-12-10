@@ -72,7 +72,7 @@ test('item 4 + 15: bare React Native template sets installTime/appVersion, runs 
   assert.match(links, /installTime: \(\) => DeviceInfo\.getFirstInstallTime\(\)/);
   assert.match(links, /appVersion: DeviceInfo\.getVersion\(\)/);
   assert.match(links, /if \(__DEV__\) links\.doctor\(\{ androidPackage: 'com\.acme\.shop' \}\);/);
-  assert.match(r.out, /npm install @straitlink\/react-native @react-native-async-storage\/async-storage react-native-play-install-referrer react-native-device-info\n/);
+  assert.match(r.out, /npm install @straitlink\/react-native @react-native-async-storage\/async-storage@\^2 react-native-play-install-referrer react-native-device-info\n/);
   // the fixture is React Native 0.76: AppDelegate.mm (Objective-C)
   assert.match(r.out, /AppDelegate\.mm/);
   assert.match(r.out, /RCTLinkingManager application:application openURL:url options:options/);

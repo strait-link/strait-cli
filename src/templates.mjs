@@ -488,9 +488,10 @@ export function nextSteps(project, opts, installSrc) {
   const steps = [];
   const fw = project.framework;
 
-  // 1. Install
+  // 1. Install. Bare React Native: async-storage 3 needs a KSP build for the app's Kotlin and fails on React Native
+  // 0.89 (Kotlin 2.3); 2.x builds (S7 proof, 10 Dec 2026). Expo's `expo install` picks a matching version itself.
   if (fw === 'react-native') {
-    steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative} @react-native-async-storage/async-storage react-native-play-install-referrer react-native-device-info`, lang: 'bash' });
+    steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative} @react-native-async-storage/async-storage@^2 react-native-play-install-referrer react-native-device-info`, lang: 'bash' });
   } else if (fw === 'expo') {
     steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative}\nnpx expo install @react-native-async-storage/async-storage react-native-play-install-referrer expo-application`, lang: 'bash' });
   } else if (fw === 'flutter') {
