@@ -18,11 +18,11 @@ test('github and registry sources', () => {
   assert.equal(gh.androidRepository, 'https://jitpack.io');
   assert.ok(gh.flutterPubspec.includes(`url: https://github.com/strait-sdks/strait-sdk-flutter\n      ref: v${fl}`));
   const today = installSpecs();
-  assert.equal(today.reactNative, `@straitlink/react-native@${rn}`, 'npm in registry mode (16 Oct)');
+  assert.equal(today.reactNative, '@straitlink/react-native', 'npm in registry mode (16 Oct), unpinned (S7 item 15)');
   assert.equal(today.flutterPubspec, `  strait_sdk: ^${fl}`, 'pub.dev in registry mode (16 Oct)');
   assert.equal(today.android, `com.github.${INSTALL.githubOwner}:strait-sdk-android:v${an}`, 'Android stays on JitPack');
   const reg = installSpecs({ ...INSTALL, source: 'registry' });
-  assert.equal(reg.reactNative, `@straitlink/react-native@${rn}`);
+  assert.equal(reg.reactNative, '@straitlink/react-native');
   assert.equal(reg.android, `in.straitlink:strait-sdk-android:${an}`);
   assert.equal(reg.flutterPubspec, `  strait_sdk: ^${fl}`);
   assert.equal(reg.androidRepository, null);

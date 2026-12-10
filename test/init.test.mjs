@@ -24,7 +24,7 @@ test('React Native: writes links.ts with key, host and an onLink handler, prints
   assert.match(links, /endpoint: 'https:\/\/acme\.strait\.link'/);
   assert.match(links, /links\.onLink\(\(e\) =>/);
   assert.match(links, /links\.start\(\);/);
-  assert.ok(r.out.includes(`npm install @straitlink/react-native@${VERSIONS.rnVersion} `));
+  assert.ok(r.out.includes('npm install @straitlink/react-native @react-native-async-storage/async-storage'));
   assert.match(r.out, /<data android:scheme="https" android:host="acme\.strait\.link" \/>/);
   assert.match(r.out, /<data android:scheme="acmeshop" \/>/);
   assert.match(r.out, /curl https:\/\/acme\.strait\.link\/\.well-known\/assetlinks\.json/);
@@ -34,8 +34,8 @@ test('React Native: writes links.ts with key, host and an onLink handler, prints
   assert.doesNotMatch(r.out, /beta/i);
   assert.match(r.out, /\n\d\. iPhone\n/);
   assert.match(r.out, /iPhone install matching is opt-in: choose a method in Dashboard → Settings → iPhone installs/);
-  // App ids and fingerprints live in Apps & stores now, not Settings.
-  assert.match(r.out, /Fill in Dashboard → Apps & stores/);
+  // App ids and fingerprints: step 2 of the developer page (V13), the same words doctor uses.
+  assert.match(r.out, /Fill in step 2 of your developer page/);
 });
 
 test('Expo Router: links.ts + app/+native-intent.tsx, app.json block with intentFilters and associatedDomains', async () => {
@@ -155,7 +155,7 @@ test('a guessed scheme is said out loud, and --scheme puts your own scheme every
     const guessed = await run(['init', dir, '--key', KEY, '--host', HOST, '--force', ...extra]);
     assert.equal(guessed.code, 0, guessed.err);
     assert.match(guessed.out, /scheme: acmeshop:\/\/ \(guessed from the package name com\.acme\.shop\)/);
-    assert.match(guessed.out, /If you made up your own scheme \(Custom scheme in Dashboard → Apps & stores\)/);
+    assert.match(guessed.out, /If you made up your own scheme \(the custom scheme in step 2 of your developer page\)/);
     assert.match(guessed.out, /run this again with --scheme yourscheme/);
   }
   const real = await run(['init', copyFixture('rn-bare'), '--key', KEY, '--host', HOST]);
@@ -201,7 +201,7 @@ test('in a terminal it asks, re-asks on a bad answer, and takes the suggested sc
   const r = await run(['init', dir], { isTTY: true, ask });
   assert.equal(r.code, 0, r.err);
   assert.equal(asked.length, 5);
-  assert.match(asked[4], /Custom scheme \(the one in Dashboard → Apps & stores\) \[acmeshop, guessed from the package name\]/);
+  assert.match(asked[4], /Custom scheme \(the one in step 2 of your developer page\) \[acmeshop, guessed from the package name\]/);
   assert.match(r.err, /secret key/);
   assert.match(readFileSync(join(dir, 'links.ts'), 'utf8'), /acme\.strait\.link/);
 });
@@ -241,7 +241,7 @@ test('help and unknown commands', async () => {
 test('planInit + writeFiles: plan is pure, write creates folders', () => {
   const dir = copyFixture('android-kotlin');
   const plan = planInit({ dir, key: KEY, host: HOST });
-  assert.equal(plan.files.length, 1);
+  assert.equal(plan.files.length, 2); // StraitLinks.kt + StraitDoctor.kt (S7 item 5)
   assert.ok(!existsSync(plan.files[0].abs));
   writeFiles(plan);
   assert.ok(existsSync(plan.files[0].abs));

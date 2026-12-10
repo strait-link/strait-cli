@@ -33,7 +33,7 @@ npx @straitlink/cli events add purchase                     # print the code tha
    | Flutter | `lib/links.dart` |
    | Android | `app/src/main/java/<package>/StraitLinks.kt` |
 
-4. Prints the remaining steps for your app: the install command, the AndroidManifest intent filters (or the `app.json` block for Expo), the iPhone Associated Domains entry, what to fill in under Dashboard → Apps & stores, and the `curl` checks for `assetlinks.json` and `apple-app-site-association`. Steps the project already has, such as the intent filters, are marked `[already done]`.
+4. Prints the remaining steps for your app: the install command, the AndroidManifest intent filters (or the `app.json` block for Expo), the iPhone Associated Domains entry, what to fill in on step 2 of your developer page (or Settings › Your app and website), and the `curl` checks for `assetlinks.json` and `apple-app-site-association`. Steps the project already has, such as the intent filters, are marked `[already done]`.
 
 It edits one existing file, and only when needed: in a Flutter or Android (Kotlin) app it adds `<uses-permission android:name="android.permission.INTERNET" />` to `AndroidManifest.xml` if it isn't there. Flutter's own template only has it in debug builds, so without it a release build can't reach Strait and no link or install is matched. Everything else it prints for you to add. It never overwrites an earlier integration file unless you pass `--force`, and `--dry-run` shows the manifest line without writing it.
 
@@ -51,9 +51,9 @@ From a checkout of this repo: `node bin/strait.mjs init ../my-app`, or `npm link
 
 | Option | |
 |---|---|
-| `--key` | Publishable key (Dashboard → Setup → Your keys). Env: `STRAIT_PUBLISHABLE_KEY` |
+| `--key` | Publishable key (step 1 of your developer page). Env: `STRAIT_PUBLISHABLE_KEY` |
 | `--host` | Link domain, e.g. `acme.strait.link`. A pasted link works too. Env: `STRAIT_LINK_HOST` |
-| `--scheme` | Custom scheme: the one you typed in Dashboard → Apps & stores. Taken from `app.json`, or guessed from the package name (`com.acme.shop` → `acmeshop`); a guess is marked "(guessed from …)" in the output |
+| `--scheme` | Custom scheme: the one you typed in step 2 of your developer page or Settings › Your app and website. Taken from `app.json`, or guessed from the package name (`com.acme.shop` → `acmeshop`); a guess is marked "(guessed from …)" in the output |
 | `--framework` | `react-native`, `expo`, `flutter` or `android`, to skip detection |
 | `--dry-run` | Print the files and steps; write nothing |
 | `--force` | Replace an existing integration file |
@@ -72,7 +72,7 @@ Runs the same checks, with the same finding ids and wording, as `doctor()` in th
 ```
 Android (assetlinks.json)
   error  app.missing       acme.strait.link doesn't list com.acme.shop
-                           Fix: Add com.acme.shop in Dashboard → Apps & stores (listed now: com.acme.app).
+                           Fix: Add com.acme.shop in step 2 of your developer page or Settings › Your app and website (listed now: com.acme.app).
 ```
 
 | Option | |
