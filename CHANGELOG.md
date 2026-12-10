@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `strait scan [dir]` finds the old links an app still uses, on this computer only (nothing is sent): links of Firebase (page.link), Branch, AppsFlyer, Adjust, Bitly and other tools in your code, the link hosts your app claims (`applinks:`, `android:host`), and Firebase Hosting sites that served Dynamic Links. `--json` for agents. Paste any of them into Strait › Your links › Bring your links.
+
 ## 0.3.7 (10 Nov 2026)
 
 - Every message, `--help` line and `doctor` fix now names the dashboard screens as they are: the publishable key and link domain are in **Dashboard → Setup → Your keys** (https://app.straitlink.in/setup#keys) and secret keys in **Dashboard → Settings → Keys** (https://app.straitlink.in/settings#keys). They used to say "Dashboard → Get started" and "Settings → Secret keys", screens the dashboard no longer has. The "no key" errors carry the link. A test fails if the old names come back.

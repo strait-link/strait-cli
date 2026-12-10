@@ -12,6 +12,7 @@ import { CLI_VERSION } from './version.mjs';
 import { formatSelfTest, runSelfTest } from './selftest.mjs';
 import { eventsCommand } from './events.mjs';
 import { appCommand, formatAccount, getVerify, toJson } from './app.mjs';
+import { formatScan, scanProject } from './scan.mjs';
 
 const OPTIONS = {
   init: {
@@ -62,6 +63,9 @@ const OPTIONS = {
     'api-url': { type: 'string' },
     json: { type: 'boolean', default: false },
   },
+  scan: {
+    json: { type: 'boolean', default: false },
+  },
 };
 
 export const HELP = `strait: set up and check Strait deep links, and manage links
@@ -76,6 +80,7 @@ Usage
   strait app [options]                        Show your app setup as Strait sees it
   strait app verify [options]                 Check your whole setup: each problem with its fix
   strait events add <name> [dir] [options]    Print ready-to-paste code that tracks an event
+  strait scan [dir] [--json]                  Find old links (Firebase, Branch, Bitly…) your app still uses; local only
 
 init options
   --key <st_pub_live_…>   Publishable key (Dashboard → Setup → Your keys)
@@ -128,6 +133,11 @@ app options
 events options
   --platform <name>       react-native | flutter | ios | android | web (detected by default)
 
+scan options
+  --json                  Print what was found as JSON
+  strait scan reads the files on this computer only (nothing is sent): old links in your code, the link
+  hosts your app claims (applinks:, android:host) and Firebase Hosting sites that served Dynamic Links.
+
 Environment
   STRAIT_PUBLISHABLE_KEY, STRAIT_LINK_HOST, STRAIT_SECRET_KEY, STRAIT_API_URL
 
@@ -139,6 +149,7 @@ Examples
   STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli test
   STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli app verify
   npx @straitlink/cli events add purchase
+  npx @straitlink/cli scan
 `;
 
 /**
@@ -170,7 +181,7 @@ export async function main(argv, io = {}) {
   }
   if (cmd !== 'init') {
     try {
-      return await { doctor, links, test: selfTest, events, app }[cmd](args, { out, err, env, io });
+      return await { doctor, links, test: selfTest, events, app, scan }[cmd](args, { out, err, env, io });
     } catch (e) {
       if (e instanceof UsageError) {
         err.write(`strait: ${e.message}\n`);
@@ -292,6 +303,14 @@ async function selfTest({ values: v, positionals }, { out, env, io }) {
   const result = await runSelfTest({ call, apiUrl, key, fetch: fetchImpl });
   out.write((v.json ? JSON.stringify(result, null, 2) : formatSelfTest(result)) + '\n');
   return result.ok ? 0 : 1;
+}
+
+async function scan({ values: v, positionals }, { out, io }) {
+  const [dirArg, extra] = positionals;
+  if (extra !== undefined) throw new UsageError(`Too many arguments ("${extra}"). Usage: strait scan [dir] [--json]`);
+  const r = scanProject(resolve(io.cwd ?? process.cwd(), dirArg ?? '.'));
+  out.write((v.json ? JSON.stringify(r, null, 2) : formatScan(r)) + '\n');
+  return 0;
 }
 
 async function events({ values: v, positionals }, { out, env, io }) {
