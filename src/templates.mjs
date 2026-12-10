@@ -495,7 +495,7 @@ export function nextSteps(project, opts, installSrc) {
   } else if (fw === 'expo') {
     steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative}\nnpx expo install @react-native-async-storage/async-storage react-native-play-install-referrer expo-application`, lang: 'bash' });
   } else if (fw === 'flutter') {
-    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer flutter_timezone package_info_plus`, lang: 'yaml' });
+    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:^5.0.0" package_info_plus`, lang: 'yaml' });
   } else {
     const repo = inst.androidRepository ? `// settings.gradle.kts → dependencyResolutionManagement.repositories\nmaven("${inst.androidRepository}")\n\n` : '';
     steps.push({ title: 'Add the dependencies', done: project.sdkInstalled, code: `${repo}// app/build.gradle.kts → dependencies\nimplementation("${inst.android}")\nimplementation("com.android.installreferrer:installreferrer:2.2")\nimplementation("androidx.lifecycle:lifecycle-process:2.8.7")`, lang: 'kotlin' });

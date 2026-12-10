@@ -27,6 +27,9 @@ test('item 2: Kotlin package segments that are hard keywords go in backticks; so
   assert.equal(kotlinPackage('com.as.fun.object'), 'com.`as`.`fun`.`object`');
   assert.equal(kotlinPackage('com.data.value.app'), 'com.data.value.app');
   assert.equal(kotlinPackage('com.acme.shop'), 'com.acme.shop');
+  assert.equal(kotlinPackage('in.acme.pay'), '`in`.acme.pay');
+  assert.equal(kotlinPackage('is.acme.fun.app'), '`is`.acme.`fun`.app');
+  assert.equal(kotlinPackage('com.inside.india'), 'com.inside.india');
 });
 
 test('item 2 + 5 + 12: Android writes StraitLinks.kt with an escaped package, a debug-only StraitDoctor.kt, and a MainActivity that unsubscribes', async () => {
@@ -47,6 +50,20 @@ test('item 2 + 5 + 12: Android writes StraitLinks.kt with an escaped package, a 
   assert.match(r.out, /android:launchMode="singleTask"/);
 });
 
+test('item 2: package in.acme.shop is escaped only in Kotlin source; folder, dashboard step and adb line keep the plain name', async () => {
+  const dir = copyFixture('android-kotlin');
+  const gradle = join(dir, 'app/build.gradle.kts');
+  writeFileSync(gradle, readFileSync(gradle, 'utf8').replace(/namespace = "[^"]+"/, 'namespace = "in.acme.shop"').replace(/applicationId = "[^"]+"/, 'applicationId = "in.acme.shop"'));
+  const r = await run(['init', dir, '--key', KEY, '--host', HOST, '--scheme', 'acme']);
+  assert.equal(r.code, 0, r.err);
+  const file = findFile(dir, 'StraitLinks.kt');
+  assert.match(file, /java\/in\/acme\/shop\/StraitLinks\.kt$/);
+  assert.match(readFileSync(file, 'utf8'), /^package `in`\.acme\.shop$/m);
+  assert.match(r.out, /Package name in\.acme\.shop,/);
+  assert.match(r.out, /adb shell pm get-app-links in\.acme\.shop/);
+  assert.doesNotMatch(r.out, /`in`/);
+});
+
 test('item 1 + 3 + 5 + 13: Flutter template reads .identifier, runs doctor in debug, pushes the link after the first frame, says singleTask', async () => {
   const dir = copyFixture('flutter-app');
   const r = await run(['init', dir, '--key', KEY, '--host', HOST, '--scheme', 'hilltop']);
@@ -58,7 +75,7 @@ test('item 1 + 3 + 5 + 13: Flutter template reads .identifier, runs doctor in de
   assert.match(links, /links\.doctor\(appId: info\.packageName\)/);
   assert.match(links, /navigatorKey/);
   assert.match(links, /addPostFrameCallback/);
-  assert.match(r.out, /flutter pub add app_links shared_preferences play_install_referrer flutter_timezone package_info_plus/);
+  assert.match(r.out, /flutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:\^5\.0\.0" package_info_plus/);
   assert.match(r.out, /launchMode="singleTask"/);
   assert.match(r.out, /~\/\.android\/debug\.keystore -alias androiddebugkey/);
 });
