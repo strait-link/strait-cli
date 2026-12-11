@@ -51,7 +51,7 @@ export function doctorFindings(input) {
   const key = input.publishableKey ?? '';
   if (key.startsWith('st_pub_')) findings.push(ok('key.ok', 'Publishable key is set'));
   else if (key.startsWith('st_live_') || key.startsWith('st_test_'))
-    findings.push(err('key.secret', 'This is a secret key, not the publishable key', 'Use the publishable key (st_pub_…) from step 1 of your developer page, and revoke this secret key in your developer page › Keys: it has been inside your app.'));
+    findings.push(err('key.secret', 'This is a secret key, not the publishable key', 'Use the publishable key (st_pub_…) from step 1 of your developer page, and revoke this secret key in Developer › Keys (sign in to Strait): it has been inside your app.'));
   else findings.push(err('key.invalid', 'Not a publishable key', 'Copy the publishable key (st_pub_…) from step 1 of your developer page.'));
 
   const host = doctorHost(input.endpoint ?? '');
