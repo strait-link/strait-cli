@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (10 Dec 2026)
+
+S7: what `strait init` writes now compiles in a fresh app, and every fix names the place a developer can reach.
+- **Flutter:** `links.dart` reads `(await FlutterTimezone.getLocalTimezone()).identifier` (flutter_timezone 5 returns an object; 0.3.7's line did not compile), pushes the opening link after the first frame through a `navigatorKey` (a closed app has no Navigator yet), and runs `doctor` in debug builds (`kDebugMode` + `package_info_plus`, now on the `flutter pub add` line).
+- **Kotlin:** a package with a keyword segment (`in.hilltopshoes.app`, `com.is.app`) is written with backticks (`` package `in`.hilltopshoes.app ``), so it compiles. New `StraitDoctor.kt`: debug builds only (`FLAG_DEBUGGABLE`), checks the key, link domain, package and this build's signing certificate; call `StraitDoctor.check(this)` after `StraitLinks.init(this)`. The printed `MainActivity` unsubscribes in `onDestroy` and skips a replayed link id (rotation).
+- **React Native:** `links.ts` passes `installTime` and `appVersion` (`react-native-device-info`, now on the install line; Expo: `expo-application`) so reinstalls from a link count right, and runs `doctor` under `__DEV__` with your package and bundle IDs. Bare apps get the iPhone lines that pass links to `RCTLinkingManager`: none when a delegate already does it (the React Native 0.89 template's `SceneDelegate.swift`), the two `scene(…)` methods for another scene-based app, else the AppDelegate methods (Swift for React Native 0.77 and later, `AppDelegate.mm` before).
+- **Expo:** the `links.ts` comment says it is imported by `app/_layout.tsx` (it said index.js).
+- **Install lines:** `npm install @straitlink/react-native` has no version pin (a pin falls behind npm the day an SDK ships). Bare React Native installs `@react-native-async-storage/async-storage@^2`: 3.x does not build on React Native 0.89 (its KSP plugin stops at Kotlin 2.2).
+- **Android manifest step:** says why the activity needs `android:launchMode="singleTask"`.
+- **Wording (shared-spec ADR 0002, 10 Dec amendment):** doctor fixes and `init` send app IDs to "step 2 of your developer page or Settings › Your app and website" and the key and link domain to "step 1 of your developer page", the same words as every Strait SDK. Doctor vectors regenerated.
+- Writes today's SDKs: React Native 0.11.7, Flutter 0.10.10, iOS 0.11.9, Android 0.10.8.
+
 ## 0.3.7 (10 Nov 2026)
 
 - Every message, `--help` line and `doctor` fix now names the dashboard screens as they are: the publishable key and link domain are in **Dashboard → Setup → Your keys** (https://app.straitlink.in/setup#keys) and secret keys in **Dashboard → Settings → Keys** (https://app.straitlink.in/settings#keys). They used to say "Dashboard → Get started" and "Settings → Secret keys", screens the dashboard no longer has. The "no key" errors carry the link. A test fails if the old names come back.

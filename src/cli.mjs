@@ -80,7 +80,7 @@ Usage
 init options
   --key <st_pub_live_…>   Publishable key (Dashboard → Setup → Your keys)
   --host <host>           Your link domain, e.g. acme.strait.link
-  --scheme <scheme>       Your app's custom scheme, the one in Dashboard → Apps & stores,
+  --scheme <scheme>       Your app's custom scheme, the one in step 2 of your developer page,
                           e.g. acmeshop (guessed from the package name if left out)
   --framework <name>      react-native | expo | flutter | android (detected by default)
   --dry-run               Print what would be written; write nothing
@@ -201,7 +201,7 @@ export async function main(argv, io = {}) {
         if (!scheme) {
           const guess = suggestScheme(detectProject(dir) ?? {});
           const hint = guess ? ` [${guess}, guessed from the package name]` : '';
-          scheme = await askValid(ask, `Custom scheme (the one in Dashboard → Apps & stores)${hint}: `, (a) => normalizeScheme(a || guess || ''), err);
+          scheme = await askValid(ask, `Custom scheme (the one in step 2 of your developer page)${hint}: `, (a) => normalizeScheme(a || guess || ''), err);
         }
       } finally {
         ask.close?.();
