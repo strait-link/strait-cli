@@ -83,6 +83,7 @@ test('Flutter: lib/links.dart, pubspec install from the constant, manifest alrea
   assert.match(dart, new RegExp(`publishableKey: '${KEY}'`));
   assert.match(dart, /links\.onLink\.listen/);
   assert.match(dart, /didChangeAppLifecycleState\(AppLifecycleState state\) => _ctl\.add\(switch \(state\)/, 'flutter analyze: avoid_renaming_method_parameters');
+  assert.ok(dart.includes("import 'package:flutter/material.dart';"), 'update sheet uses showModalBottomSheet/FilledButton/Theme/EdgeInsets: needs material.dart, not widgets.dart');
   assert.ok(dart.includes(`(strait_sdk ${VERSIONS.flutterVersion})`), 'header names the Flutter SDK version');
   assert.ok(r.out.includes(`strait_sdk: ^${VERSIONS.flutterVersion}\n`));
   for (const line of installSpecs().flutterPubspec.split('\n')) assert.ok(r.out.includes(`    ${line}\n`), line);
