@@ -320,3 +320,28 @@ test('addInternetPermission: inserts after a multi-line <manifest>, keeps CRLF, 
   assert.equal(addInternetPermission('not a manifest'), null);
   assert.equal(addInternetPermission('<!-- <manifest> -->\n<manifest a="1">\n</manifest>'), '<!-- <manifest> -->\n<manifest a="1">\n    ' + INTERNET + '\n</manifest>');
 });
+
+test('J15: Flutter sets onUpdateRequired in the StraitLinks constructor and adds url_launcher', async () => {
+  const dir = copyFixture('flutter-app');
+  const r = await run(['init', dir, '--key', KEY, '--host', HOST]);
+  assert.equal(r.code, 0, r.err);
+  const dart = readFileSync(join(dir, 'lib/links.dart'), 'utf8');
+  const ctor = dart.slice(dart.indexOf('links = StraitLinks('), dart.indexOf('await links.start('));
+  assert.match(ctor, /appVersion: info\.version/);
+  assert.match(ctor, /onUpdateRequired: showUpdateSheet/);
+  assert.match(dart, /updateSheetWords\(links\.platform/);
+  assert.match(dart, /import 'package:url_launcher\/url_launcher\.dart';/);
+  assert.match(r.out, /package_info_plus url_launcher/);
+});
+
+test('J15: React Native prints the StraitUpdateSheet mount step; Android sets appVersion and the hook', async () => {
+  const rn = await run(['init', copyFixture('rn-bare'), '--key', KEY, '--host', HOST]);
+  assert.match(rn.out, /Mount the update sheet once, at the app root/);
+  assert.match(rn.out, /<StraitUpdateSheet appName="Your app" \/>/);
+  const dir = copyFixture('android-kotlin');
+  const a = await run(['init', dir, '--key', KEY, '--host', HOST]);
+  assert.equal(a.code, 0, a.err);
+  assert.match(a.out, /StraitLinks\.client\.onUpdateRequired/);
+  const files = listAll(dir).filter((f) => f.endsWith('.kt') && /StraitLinks/.test(readFileSync(join(dir, f), 'utf8')));
+  assert.ok(files.some((f) => /appVersion = \{/.test(readFileSync(join(dir, f), 'utf8'))), files.join());
+});

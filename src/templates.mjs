@@ -85,6 +85,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Persists the once-per-install flag and unsent open reports.
 class PrefsStore implements KeyValueStore {
@@ -114,12 +115,55 @@ late final StraitLinks links;
 /// Hand this to MaterialApp(navigatorKey: navigatorKey) so a link can open a screen.
 final navigatorKey = GlobalKey<NavigatorState>();
 
+/// "Please update the app": shown when a link needs a newer version than this one.
+/// Change appName to your app's name.
+void showUpdateSheet(UpdateRequired info) {
+  final store = info.storeUrl;
+  if (store == null) return; // no App Store ID / package on the Apps page yet
+  final w = updateSheetWords(links.platform, appName: 'Your app');
+  // A closed app gets the link before runApp: wait for the first frame, like the onLink push below.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(w.title, style: Theme.of(sheet).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(w.message, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  launchUrl(Uri.parse(store), mode: LaunchMode.externalApplication);
+                },
+                child: Text(w.update),
+              ),
+            ),
+            TextButton(onPressed: () => Navigator.pop(sheet), child: Text(w.notNow)),
+          ]),
+        ),
+      ),
+    );
+  });
+  WidgetsBinding.instance.scheduleFrame();
+}
+
 Future<void> startLinks() async {
   WidgetsFlutterBinding.ensureInitialized();
   final timezone = (await FlutterTimezone.getLocalTimezone()).identifier; // IANA, e.g. Asia/Kolkata
+  final info = await PackageInfo.fromPlatform();
   links = StraitLinks(
     publishableKey: '${key}', // safe in apps; never the secret key
     endpoint: 'https://${host}', // your workspace's link domain
+    appVersion: info.version, // links to an app older than your minimum show the update sheet
+    // Set here, not after start(): the link that opens a closed app is checked during start().
+    onUpdateRequired: showUpdateSheet,
     platform: Platform.isIOS ? 'ios' : Platform.isAndroid ? 'android' : 'other',
     storage: PrefsStore(await SharedPreferences.getInstance()),
     installReferrer: () async =>
@@ -158,7 +202,6 @@ Future<void> startLinks() async {
 
   // Debug builds only: checks your key, link domain and app IDs, and prints what to fix.
   if (kDebugMode) {
-    final info = await PackageInfo.fromPlatform();
     await links.doctor(appId: info.packageName);
   }
 }
@@ -238,6 +281,7 @@ object StraitLinks {
                 override fun set(key: String, value: String) { prefs.edit().putString(key, value).apply() }
             },
             installReferrer = { readInstallReferrer(app) },
+            appVersion = { app.packageManager.getPackageInfo(app.packageName, 0).versionName }, // links to an older app trigger the update sheet
             device = {
                 val m = app.resources.displayMetrics
                 DeviceFields(
@@ -495,7 +539,7 @@ export function nextSteps(project, opts, installSrc) {
   } else if (fw === 'expo') {
     steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative}\nnpx expo install @react-native-async-storage/async-storage react-native-play-install-referrer expo-application`, lang: 'bash' });
   } else if (fw === 'flutter') {
-    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:^5.0.0" package_info_plus`, lang: 'yaml' });
+    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:^5.0.0" package_info_plus url_launcher`, lang: 'yaml' });
   } else {
     const repo = inst.androidRepository ? `// settings.gradle.kts → dependencyResolutionManagement.repositories\nmaven("${inst.androidRepository}")\n\n` : '';
     steps.push({ title: 'Add the dependencies', done: project.sdkInstalled, code: `${repo}// app/build.gradle.kts → dependencies\nimplementation("${inst.android}")\nimplementation("com.android.installreferrer:installreferrer:2.2")\nimplementation("androidx.lifecycle:lifecycle-process:2.8.7")`, lang: 'kotlin' });
@@ -504,6 +548,14 @@ export function nextSteps(project, opts, installSrc) {
   // 2. Start it
   if (fw === 'react-native') steps.push({ title: 'Load links at startup', body: `Add \`import './links';\` to the top of index.js, then rebuild (npx react-native run-android). The SDK adds a native module, so a Metro reload is not enough.` });
   if (fw === 'react-native') steps.push(appDelegateStep(project));
+  if (fw === 'react-native' || fw === 'expo') {
+    steps.push({
+      title: 'Mount the update sheet once, at the app root',
+      body: `Shown when a link needs a newer app than the one installed (set the minimum version in the dashboard, Apps page). ${fw === 'expo' && project.expoRouter ? `Put it in ${project.routerDir ?? 'app'}/_layout.tsx, next to your <Stack />.` : 'Put it next to your navigator in App.tsx.'}`,
+      code: `import { StraitUpdateSheet } from '${PACKAGES.reactNative}';\n\n// once, beside your navigator:\n<StraitUpdateSheet appName="Your app" />`,
+      lang: 'tsx',
+    });
+  }
   if (fw === 'expo') {
     steps.push({ title: 'Add link settings to app.json (merge with what you have)', code: expoAppJson(opts, project), lang: 'json', body: `${project.dynamicConfig ? 'Your config is app.config.js/ts, so copy these keys into it by hand. ' : ''}associatedDomains opens links in your iPhone app. ${IPHONE_INSTALLS}` });
     if (project.expoRouter) steps.push({ title: `Route links in ${project.routerDir ?? 'app'}/_layout.tsx`, code: EXPO_LAYOUT, lang: 'tsx' });
@@ -514,6 +566,7 @@ export function nextSteps(project, opts, installSrc) {
   if (fw === 'android') {
     steps.push({ title: 'Initialise it in your Application', code: 'class App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        StraitLinks.init(this)\n        StraitDoctor.check(this) // debug builds only\n    }\n}\n// AndroidManifest.xml: <application android:name=".App" …>', lang: 'kotlin' });
     steps.push({ title: 'Pass links from MainActivity', code: MAIN_ACTIVITY, lang: 'kotlin' });
+    steps.push({ title: 'Show "please update the app" (optional)', body: `In MainActivity.onCreate, before links.start(...), add the line below; showUpdateSheet is the dialog in the Android SDK README ("When the app is too old for a link"). Without it nothing is shown and the link is not opened.`, code: 'StraitLinks.client.onUpdateRequired { info -> runOnUiThread { showUpdateSheet(info) } }', lang: 'kotlin' });
   }
 
   // 3. Manifest
