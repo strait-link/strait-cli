@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8 (21 Dec 2026)
+
+- **Flutter: `strait init` writes the same `lib/links.dart` as the dashboard's Flutter developer page**, byte for byte (a test compares them). The 0.3.7 file did not compile with flutter_timezone 5 (`getLocalTimezone()` returns a `TimezoneInfo`; the file now reads `.identifier`) and had no `navigatorKey`, which the page's `main.dart` step uses. The new file declares `navigatorKey`, opens the link's screen after the first frame, and runs `links.doctor()` in debug builds. The install line adds `package_info_plus`, and a new step says to pass `navigatorKey: navigatorKey` to `MaterialApp`. Proven on a fresh `flutter create` app (Flutter 3.50.1): `flutter analyze` clean, `flutter build apk --debug` passes.
+- Every message, `--help` line, `doctor` fix and README line names the V13 dashboard: keys (publishable and secret) on **your developer page → Keys** (https://app.straitlink.in/dev/keys), the link domain on your developer page, app IDs (package, SHA-256, Team ID) in **step 2 of your developer page**, iPhone install matching on **your developer page → Health**. "Apps & stores", "Setup → Your keys", "Settings → Keys" and "Settings → iPhone installs" no longer exist; a test fails if they come back. The `doctor` fix wording leads the SDKs' shared doctor vectors (contract B23); the SDKs follow in their next release.
+- `strait init` and `strait events add` write today's SDKs: React Native 0.11.6 (npm), Flutter 0.10.9 (pub.dev), iOS 0.11.8 (SwiftPM) and Android 0.10.7 (JitPack) (was 0.11.5, 0.10.8, 0.11.6 and 0.10.6).
+
 ## 0.3.7 (10 Nov 2026)
 
 - Every message, `--help` line and `doctor` fix now names the dashboard screens as they are: the publishable key and link domain are in **Dashboard → Setup → Your keys** (https://app.straitlink.in/setup#keys) and secret keys in **Dashboard → Settings → Keys** (https://app.straitlink.in/settings#keys). They used to say "Dashboard → Get started" and "Settings → Secret keys", screens the dashboard no longer has. The "no key" errors carry the link. A test fails if the old names come back.

@@ -63,8 +63,10 @@ import 'dart:ui';
 
 import 'package:app_links/app_links.dart';
 import 'package:${f}/${f}.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,11 +93,14 @@ class LifecycleFeed with WidgetsBindingObserver {
       });
 }
 
+/// Hand this to MaterialApp(navigatorKey: navigatorKey) in main.dart.
+final navigatorKey = GlobalKey<NavigatorState>();
+
 late final StraitLinks links;
 
 Future<void> startLinks() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final timezone = await FlutterTimezone.getLocalTimezone(); // IANA, e.g. Asia/Kolkata
+  final timezone = (await FlutterTimezone.getLocalTimezone()).identifier; // IANA, e.g. Asia/Kolkata
   links = StraitLinks(
     publishableKey: '${key}', // safe in apps; never the secret key
     endpoint: 'https://${host}', // your workspace's link domain
@@ -119,8 +124,11 @@ Future<void> startLinks() async {
   links.onLink.listen((e) {
     debugPrint('Strait link: \${e.kind.name} \${e.route.value} \${e.matched} \${e.path}');
     if (e.matched && e.path != null) {
-      // Open the screen for e.path with e.params, for example:
-      // navigatorKey.currentState?.pushNamed(e.path!, arguments: e.params);
+      // The link that opened a closed app arrives before runApp, when no Navigator exists yet:
+      // push it after the next frame (step 4 maps the paths).
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => navigatorKey.currentState?.pushNamed(e.path!, arguments: e.params));
+      WidgetsBinding.instance.scheduleFrame();
     }
   });
 
@@ -130,6 +138,11 @@ Future<void> startLinks() async {
     urls: appLinks.uriLinkStream.map((u) => u.toString()),
     lifecycle: LifecycleFeed().stream,
   );
+
+  if (kDebugMode) {
+    final info = await PackageInfo.fromPlatform();
+    await links.doctor(appId: info.packageName);
+  }
 }
 `;
 }
@@ -296,9 +309,9 @@ export default function RootLayout() {
   return <Stack />;
 }`;
 
-// ops/IOS-STATUS-1022.md: iPhone links are live; install matching is opt-in (dashboard "iPhone installs", off until chosen).
+// ops/IOS-STATUS-1022.md: iPhone links are live; install matching is opt-in (developer page → Health, off until chosen).
 const IPHONE_INSTALLS =
-  'iPhone install matching is opt-in: choose a method in Dashboard → Settings → iPhone installs (device matching, paste or both; off until you choose) to land people on the link\'s screen after an App Store install.';
+  'iPhone install matching is opt-in: choose a method in your developer page → Health (device matching, paste or both; off until you choose) to land people on the link\'s screen after an App Store install.';
 
 const keytool = (fw) =>
   fw === 'expo'
@@ -326,7 +339,7 @@ export function nextSteps(project, opts, installSrc) {
   } else if (fw === 'expo') {
     steps.push({ title: 'Install the SDK', done: project.sdkInstalled, code: `npm install ${inst.reactNative}\nnpx expo install @react-native-async-storage/async-storage react-native-play-install-referrer`, lang: 'bash' });
   } else if (fw === 'flutter') {
-    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer flutter_timezone`, lang: 'yaml' });
+    steps.push({ title: 'Add the SDK to pubspec.yaml, then the helper packages', done: project.sdkInstalled, code: `dependencies:\n${inst.flutterPubspec}\n\n# then:\nflutter pub add app_links shared_preferences play_install_referrer package_info_plus flutter_timezone`, lang: 'yaml' });
   } else {
     const repo = inst.androidRepository ? `// settings.gradle.kts → dependencyResolutionManagement.repositories\nmaven("${inst.androidRepository}")\n\n` : '';
     steps.push({ title: 'Add the dependencies', done: project.sdkInstalled, code: `${repo}// app/build.gradle.kts → dependencies\nimplementation("${inst.android}")\nimplementation("com.android.installreferrer:installreferrer:2.2")\nimplementation("androidx.lifecycle:lifecycle-process:2.8.7")`, lang: 'kotlin' });
@@ -340,7 +353,10 @@ export function nextSteps(project, opts, installSrc) {
     else steps.push({ title: 'Load links at startup', body: "Add `import './links';` to your entry file." });
     steps.push({ title: 'Make a development build (Expo Go cannot load the native module)', code: 'npx expo run:android     # or: eas build --profile development --platform android', lang: 'bash' });
   }
-  if (fw === 'flutter') steps.push({ title: 'Start links in main()', code: "import 'links.dart';\n\nFuture<void> main() async {\n  await startLinks();\n  runApp(const MyApp());\n}", lang: 'dart' });
+  if (fw === 'flutter') {
+    steps.push({ title: 'Start links in main() (lib/main.dart)', code: "import 'links.dart';\n\nFuture<void> main() async {\n  await startLinks();\n  runApp(const MyApp());\n}", lang: 'dart' });
+    steps.push({ title: "Give MyApp's MaterialApp the navigator key (lib/main.dart)", body: 'It lets a link open a screen. navigatorKey comes from links.dart.', code: 'MaterialApp(\n  navigatorKey: navigatorKey,\n  …\n)', lang: 'dart' });
+  }
   if (fw === 'android') {
     steps.push({ title: 'Initialise it in your Application', code: 'class App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        StraitLinks.init(this)\n    }\n}\n// AndroidManifest.xml: <application android:name=".App" …>', lang: 'kotlin' });
     steps.push({ title: 'Pass links from MainActivity', code: 'override fun onCreate(savedInstanceState: Bundle?) {\n    super.onCreate(savedInstanceState)\n    val links = StraitLinks.client\n    links.onLink { e -> runOnUiThread { if (e.matched) navigate(e.path, e.params) } }\n    if (savedInstanceState == null) links.start(intent?.dataString)\n}\n\noverride fun onNewIntent(intent: Intent) {\n    super.onNewIntent(intent)\n    intent.dataString?.let(StraitLinks.client::handleUrl) // app was already running\n}', lang: 'kotlin' });
@@ -377,14 +393,14 @@ export function nextSteps(project, opts, installSrc) {
 
   // 4. Dashboard + verification files
   steps.push({
-    title: 'Fill in Dashboard → Apps & stores',
+    title: 'Fill in your app’s IDs: step 2 of your developer page',
     body: `Package name ${pkg}, custom scheme ${scheme}, and the SHA-256 fingerprint of every certificate your app is signed with (debug, upload, and Play App Signing from Play Console → App integrity). For iPhone, your Apple Team ID and bundle ID.`,
     code: keytool(fw),
     lang: 'bash',
   });
   steps.push({
     title: 'Check the verification files your link domain serves',
-    body: 'Each returns 404 until the matching Apps & stores fields are filled in. assetlinks.json lets Android open https links in the app directly; apple-app-site-association does the same on iPhone.',
+    body: 'Each returns 404 until the matching app IDs are filled in (step 2 of your developer page). assetlinks.json lets Android open https links in the app directly; apple-app-site-association does the same on iPhone.',
     code: `curl https://${host}/.well-known/assetlinks.json\ncurl https://${host}/.well-known/apple-app-site-association`,
     lang: 'bash',
   });

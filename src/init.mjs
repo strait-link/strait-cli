@@ -31,7 +31,7 @@ export function planInit({ dir, key, host, scheme, framework, force = false, ins
   const chosen = scheme ?? suggestScheme(project);
   if (!chosen) throw new UsageError("Couldn't guess your app's custom scheme. Pass --scheme, for example --scheme acmeshop.");
   const opts = { key: k, host: h, scheme: normalizeScheme(chosen) };
-  // Said out loud in the output: the developer may have made up a different scheme in Apps & stores.
+  // Said out loud in the output: the developer may have made up a different scheme in step 2 of the developer page.
   const schemeGuessedFrom =
     scheme || project.scheme ? null : suggestScheme({ androidPackage: project.androidPackage }) ? `the package name ${project.androidPackage}` : `the app name ${project.appName}`;
   const files = integrationFiles(project, opts).map((f) => {
@@ -94,7 +94,7 @@ export function formatPlan(plan, { dryRun = false } = {}) {
   out.push(`Link host: ${opts.host} · scheme: ${opts.scheme}://${plan.schemeGuessedFrom ? ` (guessed from ${plan.schemeGuessedFrom})` : ''}`);
   if (plan.schemeGuessedFrom) {
     out.push(
-      'If you made up your own scheme (Custom scheme in Dashboard → Apps & stores), ' +
+      'If you made up your own scheme (the Scheme in step 2 of your developer page), ' +
         (dryRun
           ? 'run this again with --scheme yourscheme, so every line below uses it.'
           : `use it in place of ${opts.scheme} in the steps below: the files written don't contain the scheme, so you don't need --force. ` +
