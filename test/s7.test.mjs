@@ -124,7 +124,7 @@ test('item 4 + 11 + 15: Expo uses expo-application, unpinned installs, and the l
 test('item 6: init sends the app IDs to step 2 of the developer page, as doctor does', async () => {
   const dir = copyFixture('rn-bare');
   const r = await run(['init', dir, '--key', KEY, '--host', HOST]);
-  assert.match(r.out, /Fill in step 2 of your developer page or Settings › Your app and website/);
+  assert.match(r.out, /Fill in your app’s IDs: step 2 of your developer page/);
   assert.doesNotMatch(r.out, /Apps & stores/);
 });
 
