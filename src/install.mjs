@@ -23,10 +23,10 @@ export const sourceFor = (src, registry) => (typeof src.source === 'string' ? sr
  * `strait events add` reads them too: its iOS/Android eventId needs these SDKs.
  */
 export const VERSIONS = {
-  version: '0.11.9', // Swift (Unity is not written by this CLI)
-  rnVersion: '0.11.7',
-  flutterVersion: '0.10.10',
-  androidVersion: '0.10.8',
+  version: '0.11.10', // Swift (Unity is not written by this CLI)
+  rnVersion: '0.11.8',
+  flutterVersion: '0.10.11',
+  androidVersion: '0.10.9',
 };
 
 export const PACKAGES = {
