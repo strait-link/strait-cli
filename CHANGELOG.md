@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.2 (22 Dec 2026)
+
+- J15 "please update the app" (engine ADR 0240): `strait init` for **React Native / Expo** prints a step to mount
+  `<StraitUpdateSheet appName="Your app" />` once at the app root; for **Android (Kotlin)** the written
+  `StraitLinks.kt` passes `appVersion` (the app's `versionName`) and a next step shows the optional
+  `onUpdateRequired` line for the dialog in the Android SDK README. The sheet only appears when the workspace sets a
+  minimum app version on the dashboard Apps page. Flutter's update sheet waits: `lib/links.dart` stays the
+  dashboard Flutter page's file, byte for byte, until both change together.
+- Writes today's SDKs: React Native 0.11.8, Flutter 0.10.11, iOS 0.11.10, Android 0.10.9.
+
+## 0.4.1 (22 Dec 2026)
+
+- `strait scan [dir]` finds the old links an app still uses, on this computer only (nothing is sent): links of Firebase (page.link), Branch, AppsFlyer, Adjust, Bitly and other tools in your code, the link hosts your app claims (`applinks:`, `android:host`, Expo `app.json` / `app.config.*`), and Firebase Hosting sites that served Dynamic Links. `--json` for agents. Paste any of them into Strait › Your links › Bring your links. It reads only the folder you give it (symbolic links are not followed) and exits 2 when that folder does not exist.
+
 ## 0.4.0 (22 Dec 2026)
 
 S7: what `strait init` writes now compiles in a fresh app, and every fix names the place a developer can reach.
