@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Release workflow: a tag whose commit is not on main is refused before anything is published (the same guard as
+  the SDK repos). No change to the package.
+
 ## 0.4.2 (22 Dec 2026)
 
 - J15 "please update the app" (engine ADR 0240): `strait init` for **React Native / Expo** prints a step to mount
