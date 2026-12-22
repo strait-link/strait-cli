@@ -1,7 +1,7 @@
 // `strait scan` (ENG-I14): old links and claimed hosts found in a project, local only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../src/cli.mjs';
@@ -68,4 +68,35 @@ test('tools by host', () => {
   assert.equal(toolOf('x.onelink.me'), 'AppsFlyer');
   assert.equal(toolOf('app.adjust.com'), 'Adjust');
   assert.equal(toolOf('links.hilltop.in'), null);
+});
+
+test('Expo app.json: applinks and intent-filter hosts are claims', () => {
+  const r = scanProject(project({ 'app.json': JSON.stringify({ expo: { ios: { associatedDomains: ['applinks:hilltop.page.link'] }, android: { intentFilters: [{ data: [{ scheme: 'https', host: 'hilltop.app.link' }] }] } } }) }));
+  assert.deepEqual(r.claimedHosts.map((c) => `${c.host}:${c.tool}`), ['hilltop.app.link:Branch', 'hilltop.page.link:Firebase']);
+});
+
+test('local only: never follows a symlink out of the folder, never touches the network', async () => {
+  const outside = project({ 'secret.ts': "'https://outside.page.link/leak'", 'sub/x.ts': "'https://outside.page.link/sub'" });
+  const dir = project({ 'a.ts': "'https://hilltop.page.link/in'" });
+  symlinkSync(join(outside, 'secret.ts'), join(dir, 'linked.ts'));
+  symlinkSync(join(outside, 'sub'), join(dir, 'linkeddir'));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => assert.fail('strait scan must not use the network');
+  try {
+    const j = sink();
+    assert.equal(await main(['scan', dir, '--json'], { stdout: j, stderr: sink(), env: {}, isTTY: false }), 0);
+    assert.deepEqual(JSON.parse(j.text).links.map((l) => l.url), ['https://hilltop.page.link/in']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const src = readFileSync(new URL('../src/scan.mjs', import.meta.url), 'utf8');
+  assert.deepEqual([...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['node:fs', 'node:path'], 'scan.mjs imports only fs and path');
+});
+
+test('a folder that does not exist is a usage error, not "No old links found"', async () => {
+  const err = sink();
+  const out = sink();
+  assert.equal(await main(['scan', join(tmpdir(), 'strait-scan-missing-folder')], { stdout: out, stderr: err, env: {}, isTTY: false }), 2);
+  assert.match(err.text, /is not a folder/);
+  assert.equal(out.text, '');
 });

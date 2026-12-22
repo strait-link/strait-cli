@@ -12,7 +12,7 @@ import { CLI_VERSION } from './version.mjs';
 import { formatSelfTest, runSelfTest } from './selftest.mjs';
 import { eventsCommand } from './events.mjs';
 import { appCommand, formatAccount, getVerify, toJson } from './app.mjs';
-import { formatScan, scanProject } from './scan.mjs';
+import { formatScan, isDirectory, scanProject } from './scan.mjs';
 
 const OPTIONS = {
   init: {
@@ -308,7 +308,9 @@ async function selfTest({ values: v, positionals }, { out, env, io }) {
 async function scan({ values: v, positionals }, { out, io }) {
   const [dirArg, extra] = positionals;
   if (extra !== undefined) throw new UsageError(`Too many arguments ("${extra}"). Usage: strait scan [dir] [--json]`);
-  const r = scanProject(resolve(io.cwd ?? process.cwd(), dirArg ?? '.'));
+  const dir = resolve(io.cwd ?? process.cwd(), dirArg ?? '.');
+  if (!isDirectory(dir)) throw new UsageError(`"${dirArg ?? dir}" is not a folder. Usage: strait scan [dir] [--json]`);
+  const r = scanProject(dir);
   out.write((v.json ? JSON.stringify(r, null, 2) : formatScan(r)) + '\n');
   return 0;
 }

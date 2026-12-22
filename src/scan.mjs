@@ -56,6 +56,14 @@ function* files(root, skipped) {
   }
 }
 
+export function isDirectory(p) {
+  try {
+    return statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** Scan a project folder. Pure file reads; returns what was found. */
 export function scanProject(root) {
   const links = new Map(); // url → { url, host, tool, places: [file:line] }
@@ -93,8 +101,12 @@ export function scanProject(root) {
         links.set(url, l);
       }
     });
-    if (/\.entitlements$/i.test(file) || /Info\.plist$/.test(file)) {
+    const expoConfig = /(^|[\\/])app\.(json|config\.(js|ts))$/.test(file); // Expo: ios.associatedDomains, android.intentFilters
+    if (/\.entitlements$/i.test(file) || /Info\.plist$/.test(file) || expoConfig) {
       for (const m of text.matchAll(/applinks:([A-Za-z0-9.*-]+)/g)) claim(m[1], rel);
+    }
+    if (expoConfig) {
+      for (const m of text.matchAll(/["']?\bhost["']?\s*:\s*["']([A-Za-z0-9.*-]+)["']/g)) claim(m[1], rel);
     }
     if (/AndroidManifest\.xml$/.test(file)) {
       for (const m of text.matchAll(/android:host\s*=\s*"([A-Za-z0-9.*-]+)"/g)) claim(m[1], rel);
