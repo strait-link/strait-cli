@@ -37,11 +37,35 @@ export function gradlePackage(text) {
 
 /** The scheme(s) and hosts already declared in an AndroidManifest.xml. */
 export function manifestLinks(text) {
-  if (!text) return { schemes: [], hosts: [], flutterDeepLinkingOff: false };
+  if (!text) return { schemes: [], hosts: [], flutterDeepLinkingOff: false, launchMode: null };
   const schemes = [...text.matchAll(/android:scheme="([^"]+)"/g)].map((m) => m[1]);
   const hosts = [...text.matchAll(/android:host="([^"]+)"/g)].map((m) => m[1]);
   const flutterDeepLinkingOff = /android:name="flutter_deeplinking_enabled"\s+android:value="false"/.test(text);
-  return { schemes: [...new Set(schemes)], hosts: [...new Set(hosts)], flutterDeepLinkingOff };
+  // The launcher activity's launchMode (flutter create writes singleTop; links need singleTask, S7 item 3).
+  const launcher = [...text.matchAll(/<activity\b[^>]*>[\s\S]*?<\/activity>/g)].map((m) => m[0]).find((a) => /android\.intent\.category\.LAUNCHER/.test(a));
+  const launchMode = launcher ? (/android:launchMode="([^"]+)"/.exec(launcher)?.[1] ?? 'standard') : null;
+  return { schemes: [...new Set(schemes)], hosts: [...new Set(hosts)], flutterDeepLinkingOff, launchMode };
+}
+
+/**
+ * Bare React Native's iOS delegates: which file already passes links to React Native (RCTLinkingManager),
+ * and whether the app is scene-based (React Native 0.89's template has a SceneDelegate that does it).
+ */
+function iosDelegates(dir) {
+  const ios = join(dir, 'ios');
+  const files = [];
+  try {
+    for (const d of readdirSync(ios)) {
+      for (const n of ['SceneDelegate.swift', 'AppDelegate.swift', 'AppDelegate.mm']) {
+        const p = join(ios, d, n);
+        if (existsSync(p)) files.push({ rel: `ios/${d}/${n}`, text: read(p) ?? '' });
+      }
+    }
+  } catch { /* no ios folder */ }
+  return {
+    iosLinkingIn: files.find((f) => /RCTLinkingManager/.test(f.text))?.rel ?? null,
+    iosSceneDelegate: files.find((f) => f.rel.endsWith('SceneDelegate.swift'))?.rel ?? null,
+  };
 }
 
 /** The Java/Kotlin source root for an Android app module, if it exists. */
@@ -89,6 +113,8 @@ export function detectProject(dir) {
       ...base,
       framework: 'react-native',
       typescript: existsSync(join(dir, 'tsconfig.json')),
+      reactNativeVersion: deps['react-native'] ?? null, // 0.77+ has a Swift AppDelegate
+      ...iosDelegates(dir),
       appName: readJson(join(dir, 'app.json'))?.name ?? pkg.name ?? null,
       androidPackage: gradlePackage(read(first(join(dir, 'android/app'), ['build.gradle', 'build.gradle.kts']) ?? '')),
       sdkInstalled: hasRnSdk(deps),

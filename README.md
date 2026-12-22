@@ -72,7 +72,7 @@ Runs the same checks, with the same finding ids and wording, as `doctor()` in th
 ```
 Android (assetlinks.json)
   error  app.missing       acme.strait.link doesn't list com.acme.shop
-                           Fix: Add com.acme.shop in step 2 of your developer page (listed now: com.acme.app).
+                           Fix: Add com.acme.shop in step 2 of your developer page or Settings › Your app and website (listed now: com.acme.app).
 ```
 
 | Option | |

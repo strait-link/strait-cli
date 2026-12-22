@@ -24,7 +24,7 @@ test('React Native: writes links.ts with key, host and an onLink handler, prints
   assert.match(links, /endpoint: 'https:\/\/acme\.strait\.link'/);
   assert.match(links, /links\.onLink\(\(e\) =>/);
   assert.match(links, /links\.start\(\);/);
-  assert.ok(r.out.includes(`npm install @straitlink/react-native@${VERSIONS.rnVersion} `));
+  assert.ok(r.out.includes('npm install @straitlink/react-native @react-native-async-storage/async-storage@^2 '));
   assert.match(r.out, /<data android:scheme="https" android:host="acme\.strait\.link" \/>/);
   assert.match(r.out, /<data android:scheme="acmeshop" \/>/);
   assert.match(r.out, /curl https:\/\/acme\.strait\.link\/\.well-known\/assetlinks\.json/);
@@ -103,7 +103,7 @@ test('Flutter: lib/links.dart is the dashboard page file, byte for byte (navigat
   const page = readFileSync(new URL('./fixtures/dashboard-b9f/links.dart', import.meta.url), 'utf8');
   assert.equal(readFileSync(join(dir, 'lib/links.dart'), 'utf8'), `${page}\n`);
   // The page's install line and main.dart steps: every package links.dart imports, and the navigator key.
-  assert.match(r.out, /flutter pub add app_links shared_preferences play_install_referrer package_info_plus flutter_timezone/);
+  assert.match(r.out, /flutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:\^5\.0\.0" package_info_plus/); // S7 item 1 pin (founder spec); the dashboard page follows
   assert.match(r.out, /await startLinks\(\);/);
   assert.match(r.out, /navigatorKey: navigatorKey,/);
 });
@@ -257,7 +257,7 @@ test('help and unknown commands', async () => {
 test('planInit + writeFiles: plan is pure, write creates folders', () => {
   const dir = copyFixture('android-kotlin');
   const plan = planInit({ dir, key: KEY, host: HOST });
-  assert.equal(plan.files.length, 1);
+  assert.equal(plan.files.length, 2); // StraitLinks.kt + StraitDoctor.kt (S7 item 5)
   assert.ok(!existsSync(plan.files[0].abs));
   writeFiles(plan);
   assert.ok(existsSync(plan.files[0].abs));

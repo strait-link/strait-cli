@@ -18,6 +18,7 @@ test('the pattern catches the old names and leaves the real ones alone', () => {
 test('nothing the CLI prints or documents sends people to a dashboard place V13 removed', () => {
   const bad = ['bin', 'src', 'scripts', 'docs', 'test/doctor-vectors.json', 'README.md', 'SECURITY.md']
     .flatMap(files)
-    .flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (OLD.test(l) ? [`${f}:${i + 1}`] : [])));
+    // doctor-vectors.json is a byte-identical copy of the SDKs' file: its case labels ("name") are never printed.
+    .flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (OLD.test(l) && !(f.endsWith('doctor-vectors.json') && /^\s*"name":/.test(l)) ? [`${f}:${i + 1}`] : [])));
   assert.deepEqual(bad, []);
 });

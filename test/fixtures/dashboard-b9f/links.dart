@@ -1,4 +1,4 @@
-// Created by `strait init` (strait_sdk 0.10.9). Safe to edit.
+// Created by `strait init` (strait_sdk 0.10.10). Safe to edit.
 // Call `await startLinks();` in main() before runApp.
 import 'dart:async';
 import 'dart:io' show Platform;

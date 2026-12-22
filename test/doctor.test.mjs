@@ -76,7 +76,7 @@ test('doctor: an app not listed is an error with the fix, exit 1', async () => {
   const r = await run(['doctor', '--host', HOST, '--android', 'com.other.app']);
   assert.equal(r.code, 1);
   assert.match(r.out, /error\s+app\.missing\s+acme\.strait\.link doesn't list com\.other\.app/);
-  assert.match(r.out, /Fix: Add com\.other\.app in step 2 of your developer page \(listed now: com\.acme\.shop\)\./);
+  assert.match(r.out, /Fix: Add com\.other\.app in step 2 of your developer page or Settings › Your app and website \(listed now: com\.acme\.shop\)\./);
   assert.doesNotMatch(r.out, /key\./, 'no --key: the key check is skipped, not failed');
   assert.equal(r.fetch.calls.length, 1, 'only the Android file when only --android is given');
 });
@@ -106,9 +106,9 @@ test('doctor: unreachable host and missing file use the SDK wording', async () =
   assert.match(r.out, /error\s+host\.file_missing\s+acme\.strait\.link doesn't serve apple-app-site-association/);
 });
 
-// User-lens audit item 10: the most common first-time state. The link domain is right, but step 2 of the developer page (Your app’s IDs) is
-// empty, so Strait answers 404 {"error":"not configured"}. The fix is step 2, as `strait init` says.
-test('doctor before the app IDs are filled in: app.none with the step 2 fix, not "use your link domain"', async () => {
+// User-lens audit item 10: the most common first-time state. The link domain is right, but Apps & stores is
+// empty, so Strait answers 404 {"error":"not configured"}. The fix is Apps & stores, as `strait init` says.
+test('doctor before Apps & stores is filled in: app.none with the Apps & stores fix, not "use your link domain"', async () => {
   const notConfigured = [404, '{"error":"not configured"}'];
   const r = await run(['doctor', '--host', HOST, '--android', 'com.acme.shop', '--ios', 'com.acme.shop'], {
     fetch: fakeFetch({ 'assetlinks.json': notConfigured, 'apple-app-site-association': notConfigured }),
@@ -116,9 +116,9 @@ test('doctor before the app IDs are filled in: app.none with the step 2 fix, not
   assert.equal(r.code, 1);
   assert.doesNotMatch(r.out, /host\.file_missing|Use your Strait link domain as endpoint/);
   assert.match(r.out, /error\s+app\.none\s+No Android app is set up for acme\.strait\.link/);
-  assert.match(r.out, /Fix: Fill in your app’s IDs in step 2 of your developer page \(package name and SHA-256 fingerprint\), wait a minute, then check again\./);
+  assert.match(r.out, /Fix: Fill in step 2 of your developer page or Settings › Your app and website \(package name and SHA-256 fingerprint\), wait a minute, then check again\./);
   assert.match(r.out, /error\s+app\.none\s+No iOS app is set up for acme\.strait\.link/);
-  assert.match(r.out, /Fix: Fill in your app’s IDs in step 2 of your developer page \(Team ID and bundle ID\), wait a minute, then check again\./);
+  assert.match(r.out, /Fix: Fill in step 2 of your developer page or Settings › Your app and website \(Team ID and bundle ID\), wait a minute, then check again\./);
 });
 
 test('doctor: a secret key is flagged and never printed', async () => {
