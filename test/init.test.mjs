@@ -24,7 +24,7 @@ test('React Native: writes links.ts with key, host and an onLink handler, prints
   assert.match(links, /endpoint: 'https:\/\/acme\.strait\.link'/);
   assert.match(links, /links\.onLink\(\(e\) =>/);
   assert.match(links, /links\.start\(\);/);
-  assert.ok(r.out.includes(`npm install @straitlink/react-native@${VERSIONS.rnVersion} `));
+  assert.ok(r.out.includes('npm install @straitlink/react-native @react-native-async-storage/async-storage@^2 '));
   assert.match(r.out, /<data android:scheme="https" android:host="acme\.strait\.link" \/>/);
   assert.match(r.out, /<data android:scheme="acmeshop" \/>/);
   assert.match(r.out, /curl https:\/\/acme\.strait\.link\/\.well-known\/assetlinks\.json/);
@@ -33,9 +33,9 @@ test('React Native: writes links.ts with key, host and an onLink handler, prints
   // iPhone left beta 22 Oct 2026 (ops/IOS-STATUS-1022.md): no beta label; install matching is opt-in.
   assert.doesNotMatch(r.out, /beta/i);
   assert.match(r.out, /\n\d\. iPhone\n/);
-  assert.match(r.out, /iPhone install matching is opt-in: choose a method in Dashboard → Settings → iPhone installs/);
-  // App ids and fingerprints live in Apps & stores now, not Settings.
-  assert.match(r.out, /Fill in Dashboard → Apps & stores/);
+  assert.match(r.out, /iPhone install matching is opt-in: choose a method in your developer page → Health/);
+  // App ids and fingerprints go in step 2 of the developer page (V13), not Settings.
+  assert.match(r.out, /Fill in your app’s IDs: step 2 of your developer page/);
 });
 
 test('Expo Router: links.ts + app/+native-intent.tsx, app.json block with intentFilters and associatedDomains', async () => {
@@ -90,6 +90,22 @@ test('Flutter: lib/links.dart, pubspec install from the constant, manifest alrea
   assert.match(r.out, /flutter_deeplinking_enabled" android:value="false"/);
   assert.doesNotMatch(r.out, /android:autoVerify/, 'filters already present are not printed again');
   assert.match(r.out, /FlutterDeepLinkingEnabled = NO/);
+});
+
+// NOVICE-DRYRUN2 problem 4 (21 Dec): the dashboard's Flutter page (B9f, strait-dashboard main 926c74f) says its links.dart is
+// "the same file the command writes". The page is the source of truth: test/fixtures/dashboard-b9f/links.dart is its file,
+// byte for byte (key and link domain of the dry run). Change both together.
+test('Flutter: lib/links.dart is the dashboard page file, byte for byte (navigatorKey, TimezoneInfo.identifier, doctor)', async () => {
+  const dir = copyFixture('flutter-app');
+  const key = 'st_pub_live_4ca7043806a645278205b954a337c2d2';
+  const r = await run(['init', dir, '--key', key, '--host', 'tiffinly.localhost', '--scheme', 'tiffinly']);
+  assert.equal(r.code, 0, r.err);
+  const page = readFileSync(new URL('./fixtures/dashboard-b9f/links.dart', import.meta.url), 'utf8');
+  assert.equal(readFileSync(join(dir, 'lib/links.dart'), 'utf8'), `${page}\n`);
+  // The page's install line and main.dart steps: every package links.dart imports, and the navigator key.
+  assert.match(r.out, /flutter pub add app_links shared_preferences play_install_referrer "flutter_timezone:\^5\.0\.0" package_info_plus/); // S7 item 1 pin (founder spec); the dashboard page follows
+  assert.match(r.out, /await startLinks\(\);/);
+  assert.match(r.out, /navigatorKey: navigatorKey,/);
 });
 
 test('Flutter with filters and the meta-data already in the manifest: step marked done', async () => {
@@ -155,7 +171,7 @@ test('a guessed scheme is said out loud, and --scheme puts your own scheme every
     const guessed = await run(['init', dir, '--key', KEY, '--host', HOST, '--force', ...extra]);
     assert.equal(guessed.code, 0, guessed.err);
     assert.match(guessed.out, /scheme: acmeshop:\/\/ \(guessed from the package name com\.acme\.shop\)/);
-    assert.match(guessed.out, /If you made up your own scheme \(Custom scheme in Dashboard → Apps & stores\)/);
+    assert.match(guessed.out, /If you made up your own scheme \(the Scheme in step 2 of your developer page\)/);
     assert.match(guessed.out, /run this again with --scheme yourscheme/);
   }
   const real = await run(['init', copyFixture('rn-bare'), '--key', KEY, '--host', HOST]);
@@ -201,7 +217,7 @@ test('in a terminal it asks, re-asks on a bad answer, and takes the suggested sc
   const r = await run(['init', dir], { isTTY: true, ask });
   assert.equal(r.code, 0, r.err);
   assert.equal(asked.length, 5);
-  assert.match(asked[4], /Custom scheme \(the one in Dashboard → Apps & stores\) \[acmeshop, guessed from the package name\]/);
+  assert.match(asked[4], /Custom scheme \(the one in step 2 of your developer page\) \[acmeshop, guessed from the package name\]/);
   assert.match(r.err, /secret key/);
   assert.match(readFileSync(join(dir, 'links.ts'), 'utf8'), /acme\.strait\.link/);
 });
@@ -241,7 +257,7 @@ test('help and unknown commands', async () => {
 test('planInit + writeFiles: plan is pure, write creates folders', () => {
   const dir = copyFixture('android-kotlin');
   const plan = planInit({ dir, key: KEY, host: HOST });
-  assert.equal(plan.files.length, 1);
+  assert.equal(plan.files.length, 2); // StraitLinks.kt + StraitDoctor.kt (S7 item 5)
   assert.ok(!existsSync(plan.files[0].abs));
   writeFiles(plan);
   assert.ok(existsSync(plan.files[0].abs));

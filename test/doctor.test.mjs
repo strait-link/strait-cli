@@ -76,7 +76,7 @@ test('doctor: an app not listed is an error with the fix, exit 1', async () => {
   const r = await run(['doctor', '--host', HOST, '--android', 'com.other.app']);
   assert.equal(r.code, 1);
   assert.match(r.out, /error\s+app\.missing\s+acme\.strait\.link doesn't list com\.other\.app/);
-  assert.match(r.out, /Fix: Add com\.other\.app in Dashboard → Apps & stores \(listed now: com\.acme\.shop\)\./);
+  assert.match(r.out, /Fix: Add com\.other\.app in step 2 of your developer page or Settings › Your app and website \(listed now: com\.acme\.shop\)\./);
   assert.doesNotMatch(r.out, /key\./, 'no --key: the key check is skipped, not failed');
   assert.equal(r.fetch.calls.length, 1, 'only the Android file when only --android is given');
 });
@@ -116,9 +116,9 @@ test('doctor before Apps & stores is filled in: app.none with the Apps & stores 
   assert.equal(r.code, 1);
   assert.doesNotMatch(r.out, /host\.file_missing|Use your Strait link domain as endpoint/);
   assert.match(r.out, /error\s+app\.none\s+No Android app is set up for acme\.strait\.link/);
-  assert.match(r.out, /Fix: Fill in Dashboard → Apps & stores \(package name and SHA-256 fingerprint\), wait a minute, then check again\./);
+  assert.match(r.out, /Fix: Fill in step 2 of your developer page or Settings › Your app and website \(package name and SHA-256 fingerprint\), wait a minute, then check again\./);
   assert.match(r.out, /error\s+app\.none\s+No iOS app is set up for acme\.strait\.link/);
-  assert.match(r.out, /Fix: Fill in Dashboard → Apps & stores \(Team ID and bundle ID\), wait a minute, then check again\./);
+  assert.match(r.out, /Fix: Fill in step 2 of your developer page or Settings › Your app and website \(Team ID and bundle ID\), wait a minute, then check again\./);
 });
 
 test('doctor: a secret key is flagged and never printed', async () => {

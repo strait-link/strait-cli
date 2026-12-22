@@ -23,10 +23,10 @@ export const sourceFor = (src, registry) => (typeof src.source === 'string' ? sr
  * `strait events add` reads them too: its iOS/Android eventId needs these SDKs.
  */
 export const VERSIONS = {
-  version: '0.11.6', // Swift (Unity is not written by this CLI)
-  rnVersion: '0.11.5',
-  flutterVersion: '0.10.8',
-  androidVersion: '0.10.6',
+  version: '0.11.9', // Swift (Unity is not written by this CLI)
+  rnVersion: '0.11.7',
+  flutterVersion: '0.10.10',
+  androidVersion: '0.10.8',
 };
 
 export const PACKAGES = {
@@ -42,7 +42,8 @@ export function installSpecs(src = INSTALL, v = VERSIONS) {
   const regPub = sourceFor(src, 'pub') === 'registry';
   const reg = sourceFor(src, 'maven') === 'registry';
   return {
-    reactNative: regNpm ? `${PACKAGES.reactNative}@${v.rnVersion}` : `github:${o}/strait-sdk-react-native#v${v.rnVersion}`,
+    // npm: no version pin (S7 item 15): a pin falls behind the registry the day an SDK ships.
+    reactNative: regNpm ? PACKAGES.reactNative : `github:${o}/strait-sdk-react-native#v${v.rnVersion}`,
     flutterPubspec: regPub
       ? `  ${PACKAGES.flutter}: ^${v.flutterVersion}`
       : `  ${PACKAGES.flutter}:\n    git:\n      url: ${gh('strait-sdk-flutter')}\n      ref: v${v.flutterVersion}`,
