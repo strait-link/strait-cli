@@ -236,6 +236,7 @@ object StraitLinks {
                 override fun set(key: String, value: String) { prefs.edit().putString(key, value).apply() }
             },
             installReferrer = { readInstallReferrer(app) },
+            appVersion = { app.packageManager.getPackageInfo(app.packageName, 0).versionName }, // links to an older app trigger the update sheet
             device = {
                 val m = app.resources.displayMetrics
                 DeviceFields(
@@ -503,6 +504,14 @@ export function nextSteps(project, opts, installSrc) {
   // 2. Start it
   if (fw === 'react-native') steps.push({ title: 'Load links at startup', body: `Add \`import './links';\` to the top of index.js, then rebuild (npx react-native run-android). The SDK adds a native module, so a Metro reload is not enough.` });
   if (fw === 'react-native') steps.push(appDelegateStep(project));
+  if (fw === 'react-native' || fw === 'expo') {
+    steps.push({
+      title: 'Mount the update sheet once, at the app root',
+      body: `Shown when a link needs a newer app than the one installed (set the minimum version in the dashboard, Apps page). ${fw === 'expo' && project.expoRouter ? `Put it in ${project.routerDir ?? 'app'}/_layout.tsx, next to your <Stack />.` : 'Put it next to your navigator in App.tsx.'}`,
+      code: `import { StraitUpdateSheet } from '${PACKAGES.reactNative}';\n\n// once, beside your navigator:\n<StraitUpdateSheet appName="Your app" />`,
+      lang: 'tsx',
+    });
+  }
   if (fw === 'expo') {
     steps.push({ title: 'Add link settings to app.json (merge with what you have)', code: expoAppJson(opts, project), lang: 'json', body: `${project.dynamicConfig ? 'Your config is app.config.js/ts, so copy these keys into it by hand. ' : ''}associatedDomains opens links in your iPhone app. ${IPHONE_INSTALLS}` });
     if (project.expoRouter) steps.push({ title: `Route links in ${project.routerDir ?? 'app'}/_layout.tsx`, code: EXPO_LAYOUT, lang: 'tsx' });
@@ -516,6 +525,7 @@ export function nextSteps(project, opts, installSrc) {
   if (fw === 'android') {
     steps.push({ title: 'Initialise it in your Application', code: 'class App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        StraitLinks.init(this)\n        StraitDoctor.check(this) // debug builds only\n    }\n}\n// AndroidManifest.xml: <application android:name=".App" …>', lang: 'kotlin' });
     steps.push({ title: 'Pass links from MainActivity', code: MAIN_ACTIVITY, lang: 'kotlin' });
+    steps.push({ title: 'Show "please update the app" (optional)', body: `In MainActivity.onCreate, before links.start(...), add the line below; showUpdateSheet is the dialog in the Android SDK README ("When the app is too old for a link"). Without it nothing is shown and the link is not opened.`, code: 'StraitLinks.client.onUpdateRequired { info -> runOnUiThread { showUpdateSheet(info) } }', lang: 'kotlin' });
   }
 
   // 3. Manifest

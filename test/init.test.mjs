@@ -336,3 +336,17 @@ test('addInternetPermission: inserts after a multi-line <manifest>, keeps CRLF, 
   assert.equal(addInternetPermission('not a manifest'), null);
   assert.equal(addInternetPermission('<!-- <manifest> -->\n<manifest a="1">\n</manifest>'), '<!-- <manifest> -->\n<manifest a="1">\n    ' + INTERNET + '\n</manifest>');
 });
+
+// J15 for Flutter waits: lib/links.dart must stay the dashboard page's file byte for byte (B9f test above), so the
+// update sheet lands in the CLI and the dashboard's Flutter page together.
+test('J15: React Native prints the StraitUpdateSheet mount step; Android sets appVersion and the hook', async () => {
+  const rn = await run(['init', copyFixture('rn-bare'), '--key', KEY, '--host', HOST]);
+  assert.match(rn.out, /Mount the update sheet once, at the app root/);
+  assert.match(rn.out, /<StraitUpdateSheet appName="Your app" \/>/);
+  const dir = copyFixture('android-kotlin');
+  const a = await run(['init', dir, '--key', KEY, '--host', HOST]);
+  assert.equal(a.code, 0, a.err);
+  assert.match(a.out, /StraitLinks\.client\.onUpdateRequired/);
+  const files = listAll(dir).filter((f) => f.endsWith('.kt') && /StraitLinks/.test(readFileSync(join(dir, f), 'utf8')));
+  assert.ok(files.some((f) => /appVersion = \{/.test(readFileSync(join(dir, f), 'utf8'))), files.join());
+});
