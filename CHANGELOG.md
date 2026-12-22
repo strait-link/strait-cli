@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (10 Dec 2026)
+## 0.4.0 (22 Dec 2026)
 
 S7: what `strait init` writes now compiles in a fresh app, and every fix names the place a developer can reach.
 - **Flutter:** `links.dart` reads `(await FlutterTimezone.getLocalTimezone()).identifier` (flutter_timezone 5 returns an object; 0.3.7's line did not compile), pushes the opening link after the first frame through a `navigatorKey` (a closed app has no Navigator yet), and runs `doctor` in debug builds (`kDebugMode` + `package_info_plus`, now on the `flutter pub add` line).
@@ -9,8 +9,14 @@ S7: what `strait init` writes now compiles in a fresh app, and every fix names t
 - **Expo:** the `links.ts` comment says it is imported by `app/_layout.tsx` (it said index.js).
 - **Install lines:** `npm install @straitlink/react-native` has no version pin (a pin falls behind npm the day an SDK ships). Bare React Native installs `@react-native-async-storage/async-storage@^2`: 3.x does not build on React Native 0.89 (its KSP plugin stops at Kotlin 2.2).
 - **Android manifest step:** says why the activity needs `android:launchMode="singleTask"`.
-- **Wording (shared-spec ADR 0002, 10 Dec amendment):** doctor fixes and `init` send app IDs to "step 2 of your developer page or Settings › Your app and website" and the key and link domain to "step 1 of your developer page", the same words as every Strait SDK. Doctor vectors regenerated.
+- **Wording (shared-spec ADR 0002, 10 Dec amendment):** `doctor` fixes send app IDs to "step 2 of your developer page or Settings › Your app and website" and the key and link domain to "step 1 of your developer page", the same words as every Strait SDK (byte-identical doctor vectors). `init` keeps 0.3.8's V13 step names.
 - Writes today's SDKs: React Native 0.11.7, Flutter 0.10.10, iOS 0.11.9, Android 0.10.8.
+
+## 0.3.8 (21 Dec 2026)
+
+- **Flutter: `strait init` writes the same `lib/links.dart` as the dashboard's Flutter developer page**, byte for byte (a test compares them). The 0.3.7 file did not compile with flutter_timezone 5 (`getLocalTimezone()` returns a `TimezoneInfo`; the file now reads `.identifier`) and had no `navigatorKey`, which the page's `main.dart` step uses. The new file declares `navigatorKey`, opens the link's screen after the first frame, and runs `links.doctor()` in debug builds. The install line adds `package_info_plus`, and a new step says to pass `navigatorKey: navigatorKey` to `MaterialApp`. Proven on a fresh `flutter create` app (Flutter 3.50.1): `flutter analyze` clean, `flutter build apk --debug` passes.
+- Every message, `--help` line, `doctor` fix and README line names the V13 dashboard: keys (publishable and secret) on **your developer page → Keys** (https://app.straitlink.in/dev/keys), the link domain on your developer page, app IDs (package, SHA-256, Team ID) in **step 2 of your developer page**, iPhone install matching on **your developer page → Health**. "Apps & stores", "Setup → Your keys", "Settings → Keys" and "Settings → iPhone installs" no longer exist; a test fails if they come back. The `doctor` fix wording leads the SDKs' shared doctor vectors (contract B23); the SDKs follow in their next release.
+- `strait init` and `strait events add` write today's SDKs: React Native 0.11.6 (npm), Flutter 0.10.9 (pub.dev), iOS 0.11.8 (SwiftPM) and Android 0.10.7 (JitPack) (was 0.11.5, 0.10.8, 0.11.6 and 0.10.6).
 
 ## 0.3.7 (10 Nov 2026)
 

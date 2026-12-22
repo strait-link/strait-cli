@@ -62,7 +62,7 @@ export function doctorFindings(input) {
 }
 
 /**
- * A Strait link domain answers 404 {"error":"not configured"} until Apps & stores has this platform's app.
+ * A Strait link domain answers 404 {"error":"not configured"} until step 2 of the developer page has this platform's app.
  * Compared byte for byte (what the engine's well-known route sends), so every SDK agrees on any other body.
  */
 const NOT_CONFIGURED = '{"error":"not configured"}';
