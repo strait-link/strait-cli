@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 (22 Dec 2026)
 
-- `strait scan [dir]` finds the old links an app still uses, on this computer only (nothing is sent): links of Firebase (page.link), Branch, AppsFlyer, Adjust, Bitly and other tools in your code, the link hosts your app claims (`applinks:`, `android:host`), and Firebase Hosting sites that served Dynamic Links. `--json` for agents. Paste any of them into Strait › Your links › Bring your links.
+- `strait scan [dir]` finds the old links an app still uses, on this computer only (nothing is sent): links of Firebase (page.link), Branch, AppsFlyer, Adjust, Bitly and other tools in your code, the link hosts your app claims (`applinks:`, `android:host`, Expo `app.json` / `app.config.*`), and Firebase Hosting sites that served Dynamic Links. `--json` for agents. Paste any of them into Strait › Your links › Bring your links. It reads only the folder you give it (symbolic links are not followed) and exits 2 when that folder does not exist.
 
 ## 0.4.0 (22 Dec 2026)
 
