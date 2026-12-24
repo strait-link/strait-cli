@@ -1,7 +1,7 @@
 {
   "name": "@straitlink/cli",
-  "version": "0.4.2",
-  "description": "Strait deep links from the terminal: init sets them up in a React Native, Expo, Flutter or Android app, doctor checks your link host, app verify checks your whole setup with a fix for each problem, links creates and lists links and saves QR codes.",
+  "version": "0.5.0",
+  "description": "Strait deep links from the terminal: init sets them up in a React Native, Expo, Flutter or Android app, doctor checks your link host, app verify checks your whole setup with a fix for each problem, links creates and lists links and saves QR codes, move firebase brings your Firebase Dynamic Links over.",
   "keywords": [
     "strait",
     "deep-linking",
@@ -12,6 +12,7 @@
     "expo",
     "flutter",
     "android",
+    "firebase-dynamic-links",
     "qr-code",
     "cli"
   ],

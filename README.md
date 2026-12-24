@@ -18,6 +18,7 @@ npx @straitlink/cli links create summer https://acme.com/s  # create a link (sec
 npx @straitlink/cli test                                    # key, engine and link domain: pass/fail (secret key in env)
 npx @straitlink/cli app verify                              # your whole setup, each problem with its fix (secret key in env)
 npx @straitlink/cli events add purchase                     # print the code that tracks an event
+npx @straitlink/cli move firebase                           # move your page.link links to Strait (dry run)
 ```
 
 `strait init` sets up Strait deep links in a React Native, Expo, Flutter or Android (Kotlin) app:
@@ -157,6 +158,49 @@ npx @straitlink/cli events add purchase ./mobile         # [dir]: the app folder
 
 Prints ready-to-paste code with each SDK's own call: `trackEvent` in React Native (and Expo), Flutter, iOS and Android, using the client `strait init` wrote; on the web, `reportWebOpen` on page load plus `trackEvent` from `@straitlink/web`. The platform is detected from `package.json`, `pubspec.yaml`, Gradle files, an `.xcodeproj` or `Package.swift`. Nothing is written. Event names are 1-64 letters, numbers, spaces and `_ . : -`.
 
+## Move Firebase Dynamic Links: `strait move firebase`
+
+Google ends Firebase Dynamic Links on [11 January 2027](https://firebase.google.com/support/dynamic-links-faq). Until then Google still says where each `page.link` goes, so run this before that day.
+
+**Beta.** Checked against Google's Firestore emulator and live `page.link` links, not yet against a customer's own Firebase project or a real Takeout zip. Look at the dry run before you send, and [tell us](mailto:support@straitlink.in) if something is missing.
+
+Use it for the links **your app or server made** (invites, shares, referrals). They are usually saved in your own database, and that is where this command looks. For links you made by hand in the Firebase console, use Strait › Your links › Bring your links.
+
+```bash
+# 1. Look (nothing is sent). In the folder with your .firebaserc:
+gcloud auth application-default login                    # or: --credentials service-account.json
+npx @straitlink/cli move firebase                        # looks through every Firestore collection
+npx @straitlink/cli move firebase --collection users --field invite.shortLink      # when you know where they are
+npx @straitlink/cli move firebase --file takeout.zip --file users.csv              # no Firestore access? use exports
+
+# 2. Send. Get a mover token in Strait › Your links › Bring your links (it lasts 60 minutes):
+STRAIT_MOVER_TOKEN=mv1.… npx @straitlink/cli move firebase --yes
+
+# 3. When the import has finished, get each old link with its new address:
+STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli move firebase --map old-to-new.csv
+```
+
+**What goes where.** Your Google sign-in is used with Google only. It is not printed, saved or sent to Strait. Strait gets the links (short link, where it goes, fallbacks, preview text, campaign), your app IDs and signing fingerprints. Your database is only read. To be sure of that, use a service account with only the roles *Cloud Datastore Viewer* and *Firebase Viewer*: Google has no read-only sign-in scope for Firestore.
+
+**How long.** Google allows 5 requests a second, so 1,000 links take about 4 minutes and 20,000 about 67. Stop any time: progress is in `.strait-move/firebase.jsonl` (kept out of git), and the same command goes on from there. Do the dry run first, then get the token: sending 20,000 links takes seconds.
+
+**What it costs.** Firestore reads are billed to your Google project after the free 50,000 a day. One run reads 50,000 documents at most; if a collection is larger it says so and stops until you pass `--max-reads`.
+
+| Option | |
+|---|---|
+| `--collection <name>`, `--field <path>` | Where the links are saved (both repeatable). `shops/s1/invites` names one subcollection; `--group` reads a subcollection under every document |
+| `--file <path>` | A Google Takeout zip, or an export as CSV, NDJSON, JSON or SQL, also `.gz` (repeatable). `--scan` looks through Firestore as well |
+| `--project`, `--credentials`, `--database` | Default: `.firebaserc`, the Google sign-in on this machine, `(default)`. For other kinds of sign-in set `GOOGLE_OAUTH_ACCESS_TOKEN` |
+| `--host <host>` | Only take links on this host (repeatable). Default: every `page.link` host and the domains your Firebase Hosting served links on |
+| `--out <file.csv>` | Also write the links to a file the dashboard takes, 20,000 links a file |
+| `--map <file.csv>` | `old_link,new_link,found_in`, one row for each place a link was found (`users/u1#invite.shortLink`), so you can update your data yourself |
+| `--refresh` | Read the sources again, for links made since the last run |
+| `--rate`, `--max-reads`, `--state`, `--force`, `--api-url`, `--json` | See `strait --help` |
+
+**What it leaves out**, and counts: links Google says no longer exist, long links (`…/?link=…`, which hold their own destination), and pages on your own domain that are not Dynamic Links. When no collection is named it looks at the first 200 documents of each collection and lists the ones it did not read to the end.
+
+Exit codes: `0` every link was read (and sent, with `--yes`), `1` some are left, or Google or Strait refused, `2` usage problem.
+
 ## Install lines: one constant
 
 Every install line the CLI prints comes from `INSTALL` in `src/install.mjs` (`source` + `githubOwner`). It mirrors `install` in `site/site.config.json` and `INSTALL` in `dashboard/src/lib/install.ts`, and `test/install.test.mjs` fails if they drift while the repos sit side by side. Moving the SDK repos to an organisation means changing `githubOwner`. Publishing to npm, pub.dev and Maven Central means changing `source` to `"registry"`.
@@ -165,6 +209,7 @@ Every install line the CLI prints comes from `INSTALL` in `src/install.mjs` (`so
 
 ```bash
 npm test                                  # node:test, no dependencies
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test   # also reads Google's Firestore emulator (test/move-emulator.test.mjs)
 node scripts/time-to-first-link.mjs       # see docs/TIME-TO-FIRST-LINK.md
 ```
 

@@ -24,7 +24,7 @@ export const sourceFor = (src, registry) => (typeof src.source === 'string' ? sr
  */
 export const VERSIONS = {
   version: '0.11.10', // Swift (Unity is not written by this CLI)
-  rnVersion: '0.11.8',
+  rnVersion: '0.11.9',
   flutterVersion: '0.10.11',
   androidVersion: '0.10.9',
 };
