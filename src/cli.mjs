@@ -178,7 +178,8 @@ move firebase options (Beta; Firebase Dynamic Links ends on 11 January 2027)
                           your Firebase Hosting served links on
   --max-reads <n>         Documents this run may read from Firestore (default 50000, Google's free amount a day)
   --rate <n>              Requests a second to Google when asking where links go (default and most: 5)
-  --yes, -y               Send. Needs a mover token from Strait › Your links › Bring your links, in the env
+  --yes, -y               Send. Needs a mover token from Strait › Your links › Bring your links › Firebase ›
+                          Do it from a terminal (owner or admin, lasts 60 minutes), in the env
                           STRAIT_MOVER_TOKEN or pasted when asked
   --out <file.csv>        Also write the links to a file the dashboard takes (--force to replace it)
   --map <file.csv>        After the import: write each old link, its new address and where it was found in your data

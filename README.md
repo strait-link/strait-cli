@@ -173,7 +173,8 @@ npx @straitlink/cli move firebase                        # looks through every F
 npx @straitlink/cli move firebase --collection users --field invite.shortLink      # when you know where they are
 npx @straitlink/cli move firebase --file takeout.zip --file users.csv              # no Firestore access? use exports
 
-# 2. Send. Get a mover token in Strait › Your links › Bring your links (it lasts 60 minutes):
+# 2. Send. Get a mover token (owner or admin; it lasts 60 minutes) at https://app.straitlink.in/links/bring/firebase
+#    under "Do it from a terminal":
 STRAIT_MOVER_TOKEN=mv1.… npx @straitlink/cli move firebase --yes
 
 # 3. When the import has finished, get each old link with its new address:

@@ -16,6 +16,7 @@ const FREE_READS = 50_000; // Firestore's free reads a day; past it Google bills
 const BATCH_LINKS = 500;
 const BATCH_BYTES = 900_000; // the engine takes 1 MB
 const WHERE = 'Strait › Your links › Bring your links';
+const TOKEN_AT = `${WHERE} › Firebase › Do it from a terminal (https://app.straitlink.in/links/bring/firebase)`;
 const UA = `strait-cli/${CLI_VERSION}`;
 const num = (n) => n.toLocaleString('en-US');
 const many = (n, one, more = `${one}s`) => `${num(n)} ${n === 1 ? one : more}`;
@@ -262,7 +263,7 @@ async function resolveAll(keys, { st, rate, fetch: fetchImpl, now, sleep, say })
 export function moverToken(value) {
   const t = String(value ?? '').trim().replace(/^['"]+|['"]+$/g, '').replace(/^Bearer\s+/i, '');
   const m = /^mv1\.([A-Za-z0-9-]{1,64})\.[A-Za-z0-9_-]{20,}$/.exec(t);
-  const where = `Get one in ${WHERE} (it lasts 60 minutes) and set STRAIT_MOVER_TOKEN.`;
+  const where = `Get one in ${TOKEN_AT} (it lasts 60 minutes) and set STRAIT_MOVER_TOKEN.`;
   if (!t) throw new UsageError(`Sending needs a mover token (mv1.…). ${where}`);
   if (!m) throw new UsageError(`That is not a mover token (mv1.…). ${where}`);
   return { token: t, to: m[1] };
@@ -285,7 +286,7 @@ function pusher({ apiUrl, token, fetch: fetchImpl, sleep }) {
       if (res?.ok) return j;
       const retry = !res || res.status === 429 || (res.status >= 500 && j.error !== 'not_ready');
       if (!retry || tries >= 5) {
-        const why = !res ? `Can't reach ${base}. Check your connection.` : res.status === 401 ? `Strait did not accept the mover token: it ended, was replaced or was turned off. Get a new one in ${WHERE}.` : `Strait: ${j.message ?? j.error ?? 'refused'} (HTTP ${res.status})`;
+        const why = !res ? `Can't reach ${base}. Check your connection.` : res.status === 401 ? `Strait did not accept the mover token: it ended, was replaced or was turned off. Get a new one in ${TOKEN_AT}.` : `Strait: ${j.message ?? j.error ?? 'refused'} (HTTP ${res.status})`;
         throw Object.assign(new ApiError(redact(why.split(token).join('mv1.…')).replace(/[\u0000-\u001f\u007f]/g, ' ')), { code: j.error });
       }
       await sleep((res && retryAfterMs(res)) ?? 1000 * 2 ** (tries - 1));
@@ -415,7 +416,7 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
   const apiUrl = v['api-url'] ?? env.STRAIT_API_URL ?? DEFAULT_API_URL;
   if (v.yes) {
     let given = env.STRAIT_MOVER_TOKEN;
-    if (!given && isTTY) given = await ask(`Mover token (from ${WHERE}): `);
+    if (!given && isTTY) given = await ask(`Mover token (from ${TOKEN_AT}): `);
     const t = moverToken(given);
     to = t.to;
     batch = (st.batch.get(to) ?? 0) + 1;
@@ -540,7 +541,7 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
       } catch (e) {
         if (e.code === 'too_many') {
           st.add({ t: 'full', to });
-          e.message = `This import is full (Strait takes 50,000 links in one). ${num(st.sent.get(to)?.size ?? 0)} were sent. Start another import in ${WHERE} and run this again with its token: it sends the rest.`;
+          e.message = `This import is full (Strait takes 50,000 links in one). ${num(st.sent.get(to)?.size ?? 0)} were sent. Start another import in ${TOKEN_AT} and run this again with its token: it sends the rest.`;
         } else if (e instanceof ApiError) e.message += ` ${num(sent.added + sent.updated)} links were sent; run the same command again to send the rest.`;
         throw e;
       }
@@ -586,7 +587,7 @@ function summary(s, { rows, wrote, sent, stopped, statePath, yes }) {
     L.push(`Sent to Strait: ${num(sent.added)} new, ${num(sent.updated)} already there, ${num(sent.skipped)} refused.${sent.finished ? '' : sent.added + sent.updated + sent.skipped ? ' The rest goes with the next run.' : ' Nothing new to send.'}`);
     for (const x of sent.refused.slice(0, 5)) L.push(`  ${x.link}: ${x.reason}`);
     L.push(`See them in ${WHERE}.`, 'When the import is finished, get each old link with its new address:', '  STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli move firebase --map old-to-new.csv');
-  } else if (!yes) L.push('Dry run: nothing was sent to Strait. To send, run the same command with --yes and a mover token', `(${WHERE}, then STRAIT_MOVER_TOKEN=mv1.…).`);
+  } else if (!yes) L.push('Dry run: nothing was sent to Strait. To send, run the same command with --yes and a mover token:', `  ${TOKEN_AT}`);
   L.push(`Your database was not changed. Progress is kept in ${statePath}.`);
   return L.join('\n');
 }
