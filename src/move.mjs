@@ -202,13 +202,14 @@ async function readFirestore({ db, st, find, say, v, key, now }) {
 
 // ── asking Google where each link goes ─────────────────────────────────────
 
-/** `rate` requests a second at most, ten at a time. Everyone waits when Google says slow down; a host that never answers is given up for this run. */
+/** `rate` requests a second at most, ten at a time. Everyone waits when Google says slow down or the connection drops (about 7 minutes in all); a host still silent after that is left for the next run. */
 async function resolveAll(keys, { st, rate, fetch: fetchImpl, now, sleep, say }) {
   let i = 0;
   let next = 0;
   let paused = 0;
   let pauses = 0;
   const misses = new Map(); // host → failures in a row
+  const waits = new Map(); // host → times we waited for it to come back
   const silent = new Set();
   let done = 0;
   let stop = null;
@@ -229,6 +230,7 @@ async function resolveAll(keys, { st, rate, fetch: fetchImpl, now, sleep, say })
           const r = await resolveOne(k, { fetch: fetchImpl, turn, userAgent: UA });
           st.add({ t: 'read', k, ...r });
           misses.delete(host);
+          waits.delete(host);
           pauses = 0;
           if (++done % 25 === 0) say.progress(`  ${num(done)} of ${num(keys.length)} read`);
           break;
@@ -243,10 +245,20 @@ async function resolveAll(keys, { st, rate, fetch: fetchImpl, now, sleep, say })
             continue;
           }
           if (!(e instanceof SlowDown || e?.name === 'TimeoutError' || e?.name === 'AbortError' || (e instanceof TypeError && e.cause))) throw e; // fetch reports a network failure as a TypeError with a cause
+          if (now() < paused) continue;
           misses.set(host, (misses.get(host) ?? 0) + 1);
-          if (misses.get(host) >= 10 && !silent.has(host)) {
-            silent.add(host);
-            say(`  ${host} isn't answering: its links wait for the next run.`);
+          if (misses.get(host) >= 10) {
+            const n = waits.get(host) ?? 0;
+            misses.delete(host);
+            waits.set(host, n + 1);
+            if (n >= 4) {
+              silent.add(host);
+              say(`  ${host} isn't answering: its links wait for the next run.`);
+            } else {
+              paused = now() + 30_000 * 2 ** n;
+              say(`  ${host} isn't answering: trying again in ${30 * 2 ** n} s`);
+            }
+            continue;
           }
           if (tries++ >= 3) break;
           await sleep(1000 * 2 ** (tries - 2));

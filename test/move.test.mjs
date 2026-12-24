@@ -160,6 +160,33 @@ test('Google gets 5 requests a second at most, never less than its Retry-After, 
   assert.equal((await run(w, dir, ['--rate', '50'])).code, 2);
 });
 
+test('a dropped connection is waited out; a host that never comes back does not hold up the others', async () => {
+  const dir = tmp();
+  const s = shop(100);
+  for (let i = 0; i < 30; i++) s.docs[`dead/d${i}`] = { l: `https://links.hilltop.in/d${i}` };
+  const w = world(s);
+  const real = w.io.fetch;
+  const down = () => Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }));
+  let from = 0;
+  w.io.fetch = (u, i) => {
+    const h = new URL(String(u)).hostname;
+    if (h === 'links.hilltop.in') return down();
+    if (h === H && w.resolved.length >= 50) {
+      from ||= w.now;
+      if (w.now < from + 80_000) return down();
+    }
+    return real(u, i);
+  };
+  const args = ['--collection', 'users', '--collection', 'dead', '--credentials', serviceAccount(dir), '--host', H, '--host', 'links.hilltop.in', '--json'];
+  const r = await run(w, dir, args);
+  assert.equal(r.code, 1);
+  const j = JSON.parse(r.out);
+  assert.deepEqual([j.ready, j.notRead], [100, 30], r.err);
+  assert.match(r.err, /hilltop\.page\.link isn't answering: trying again in 30 s/);
+  assert.match(r.err, /links\.hilltop\.in isn't answering: its links wait for the next run/);
+  assert.equal((await run(w, dir, ['--host', H])).code, 0); // and it can be left out
+});
+
 test('what Google says decides: gone, changed page, blocked, silent', async () => {
   const dir = tmp();
   const file = join(dir, 'links.txt');
