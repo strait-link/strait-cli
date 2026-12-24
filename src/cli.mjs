@@ -13,6 +13,7 @@ import { formatSelfTest, runSelfTest } from './selftest.mjs';
 import { eventsCommand } from './events.mjs';
 import { appCommand, formatAccount, getVerify, toJson } from './app.mjs';
 import { formatScan, isDirectory, scanProject } from './scan.mjs';
+import { moveCommand } from './move.mjs';
 
 const OPTIONS = {
   init: {
@@ -66,6 +67,27 @@ const OPTIONS = {
   scan: {
     json: { type: 'boolean', default: false },
   },
+  move: {
+    project: { type: 'string' },
+    credentials: { type: 'string' },
+    collection: { type: 'string', multiple: true },
+    field: { type: 'string', multiple: true },
+    group: { type: 'boolean', default: false },
+    scan: { type: 'boolean', default: false },
+    database: { type: 'string' },
+    file: { type: 'string', multiple: true },
+    host: { type: 'string', multiple: true },
+    'max-reads': { type: 'string' },
+    rate: { type: 'string' },
+    refresh: { type: 'boolean', default: false },
+    state: { type: 'string' },
+    out: { type: 'string' },
+    map: { type: 'string' },
+    force: { type: 'boolean', default: false },
+    'api-url': { type: 'string' },
+    yes: { type: 'boolean', short: 'y', default: false },
+    json: { type: 'boolean', default: false },
+  },
 };
 
 export const HELP = `strait: set up and check Strait deep links, and manage links
@@ -81,6 +103,7 @@ Usage
   strait app verify [options]                 Check your whole setup: each problem with its fix
   strait events add <name> [dir] [options]    Print ready-to-paste code that tracks an event
   strait scan [dir] [--json]                  Find old links (Firebase, Branch, Bitly…) your app still uses; local only
+  strait move firebase [options]              Move the Firebase Dynamic Links your app made (page.link) to Strait (Beta)
 
 init options
   --key <st_pub_live_…>   Publishable key (developer page → Keys)
@@ -138,8 +161,36 @@ scan options
   strait scan reads the files on this computer only (nothing is sent): old links in your code, the link
   hosts your app claims (applinks:, android:host) and Firebase Hosting sites that served Dynamic Links.
 
+move firebase options (Beta; Firebase Dynamic Links ends on 11 January 2027)
+  Finds the links in your own data, asks Google where each one goes, and sends only the links to Strait. Your Google
+  sign-in stays on this computer and your database is only read. Without --yes nothing is sent. Run it again any time:
+  it goes on where it stopped.
+  --project <id>          Firebase project (default: .firebaserc in this folder, then your Google sign-in)
+  --credentials <file>    Google service account file. Default: the sign-in on this machine (gcloud auth
+                          application-default login, GOOGLE_APPLICATION_CREDENTIALS or GOOGLE_OAUTH_ACCESS_TOKEN)
+  --collection <name>     Firestore collection with the links (repeatable). Left out: every collection is looked at
+  --field <path>          Read only this field, e.g. invite.shortLink (repeatable)
+  --group                 The collection is a subcollection: read it under every document
+  --scan                  Look at every collection as well as the --file you pass
+  --database <id>         Firestore database, when it is not (default)
+  --file <path>           A Google Takeout zip, or an export as CSV, NDJSON, JSON or SQL, also .gz (repeatable)
+  --host <host>           Only take links on this host, or host and path like go.acme.com/promo (repeatable).
+                          Default: every page.link host and the domains your Firebase Hosting served links on
+  --max-reads <n>         Documents this run may read from Firestore (default 50000, Google's free amount a day)
+  --rate <n>              Requests a second to Google when asking where links go (default and most: 5)
+  --yes, -y               Send. Needs a mover token from Strait › Your links › Bring your links › Firebase ›
+                          Do it from a terminal (owner or admin, lasts 60 minutes), in the env
+                          STRAIT_MOVER_TOKEN or pasted when asked
+  --out <file.csv>        Also write the links to a file the dashboard takes (--force to replace it)
+  --map <file.csv>        After the import: write each old link, its new address and where it was found in your data
+                          (secret key in the env STRAIT_SECRET_KEY)
+  --refresh               Read the sources again (for links made since the last run)
+  --state <file>          Where progress is kept (default .strait-move/firebase.jsonl)
+  --api-url, --json       As for links
+  Exit 0 when every link was read, 1 when some are left or Strait or Google refused, 2 for a usage problem.
+
 Environment
-  STRAIT_PUBLISHABLE_KEY, STRAIT_LINK_HOST, STRAIT_SECRET_KEY, STRAIT_API_URL
+  STRAIT_PUBLISHABLE_KEY, STRAIT_LINK_HOST, STRAIT_SECRET_KEY, STRAIT_MOVER_TOKEN, STRAIT_API_URL
 
 Examples
   npx @straitlink/cli init
@@ -150,6 +201,8 @@ Examples
   STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli app verify
   npx @straitlink/cli events add purchase
   npx @straitlink/cli scan
+  npx @straitlink/cli move firebase --collection users --field invite.shortLink
+  STRAIT_MOVER_TOKEN=mv1.… npx @straitlink/cli move firebase --yes
 `;
 
 /**
@@ -181,7 +234,7 @@ export async function main(argv, io = {}) {
   }
   if (cmd !== 'init') {
     try {
-      return await { doctor, links, test: selfTest, events, app, scan }[cmd](args, { out, err, env, io });
+      return await { doctor, links, test: selfTest, events, app, scan, move }[cmd](args, { out, err, env, io, isTTY });
     } catch (e) {
       if (e instanceof UsageError) {
         err.write(`strait: ${e.message}\n`);
@@ -313,6 +366,18 @@ async function scan({ values: v, positionals }, { out, io }) {
   const r = scanProject(dir);
   out.write((v.json ? JSON.stringify(r, null, 2) : formatScan(r)) + '\n');
   return 0;
+}
+
+async function move(args, ctx) {
+  const ask = async (question) => {
+    const asker = ctx.io.ask ?? (await terminalAsker(ctx.io.stdin ?? process.stdin, ctx.err));
+    try {
+      return await asker.question(question);
+    } finally {
+      asker.close?.();
+    }
+  };
+  return moveCommand(args, { ...ctx, ask });
 }
 
 async function events({ values: v, positionals }, { out, env, io }) {

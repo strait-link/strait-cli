@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.0 (not published yet)
+
+- `strait move firebase` (Beta, docs/adr/0004): moves the Firebase Dynamic Links your app made. Google ends the service on
+  11 January 2027. It finds the page.link links in your Firestore (a collection and field, or a look through every
+  collection) or in an export (Google Takeout zip, CSV, NDJSON, JSON, SQL, .gz), asks Google where each one goes at 5
+  requests a second, reads your app IDs and Hosting link domains, and sends the links to Strait with a mover token. A
+  dry run unless `--yes`; a stopped run goes on where it was; `--out` writes a file the dashboard takes; `--map` writes
+  each old link with its new address. Your Google sign-in stays on your computer, and your database is only read.
+- Writes today's React Native SDK, 0.11.9.
 - Release workflow: a tag whose commit is not on main is refused before anything is published (the same guard as
   the SDK repos). No change to the package.
 
