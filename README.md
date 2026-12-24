@@ -192,7 +192,7 @@ STRAIT_SECRET_KEY=st_live_… npx @straitlink/cli move firebase --map old-to-new
 | `--collection <name>`, `--field <path>` | Where the links are saved (both repeatable). `shops/s1/invites` names one subcollection; `--group` reads a subcollection under every document |
 | `--file <path>` | A Google Takeout zip, or an export as CSV, NDJSON, JSON or SQL, also `.gz` (repeatable). `--scan` looks through Firestore as well |
 | `--project`, `--credentials`, `--database` | Default: `.firebaserc`, the Google sign-in on this machine, `(default)`. For other kinds of sign-in set `GOOGLE_OAUTH_ACCESS_TOKEN` |
-| `--host <host>` | Only take links on this host (repeatable). Default: every `page.link` host and the domains your Firebase Hosting served links on |
+| `--host <host>` | Only take links on this host, or host and path like `go.acme.com/promo` (repeatable). Default: every `page.link` host and the domains your Firebase Hosting served links on |
 | `--out <file.csv>` | Also write the links to a file the dashboard takes, 20,000 links a file |
 | `--map <file.csv>` | `old_link,new_link,found_in`, one row for each place a link was found (`users/u1#invite.shortLink`), so you can update your data yourself |
 | `--refresh` | Read the sources again, for links made since the last run |

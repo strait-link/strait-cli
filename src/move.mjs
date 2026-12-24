@@ -274,7 +274,7 @@ async function resolveAll(keys, { st, rate, fetch: fetchImpl, now, sleep, say })
 
 export function moverToken(value) {
   const t = String(value ?? '').trim().replace(/^['"]+|['"]+$/g, '').replace(/^Bearer\s+/i, '');
-  const m = /^mv1\.([A-Za-z0-9-]{1,64})\.[A-Za-z0-9_-]{20,}$/.exec(t);
+  const m = /^mv1\.([A-Za-z0-9_-]{1,64})\.[A-Za-z0-9_-]{20,}$/.exec(t);
   const where = `Get one in ${TOKEN_AT} (it lasts 60 minutes) and set STRAIT_MOVER_TOKEN.`;
   if (!t) throw new UsageError(`Sending needs a mover token (mv1.…). ${where}`);
   if (!m) throw new UsageError(`That is not a mover token (mv1.…). ${where}`);
@@ -342,15 +342,16 @@ async function writeMap(st, { v, env, io, cwd, sleep }) {
           await sleep(5000 * tries);
         }
       }
-      for (const l of page.links ?? []) if (l.legacyHost && l.legacyCode) made.set(`${l.legacyHost}/${l.legacyCode}`, l.shortUrl);
+      for (const l of page.links ?? []) if (l.legacyHost && l.legacyCode) made.set(`${l.legacyHost}/${l.legacyCode}`, l.shortUrl) // Strait keeps the host and the code, not a path between them;
       cursor = page.nextCursor;
     } while (cursor);
   }
   let text = csvLine(['old_link', 'new_link', 'found_in']);
   let missing = 0;
   for (const [k, l] of st.links) {
-    if (!made.has(k)) missing++;
-    for (const p of l.places) text += csvLine([`https://${k}`, made.get(k), p]);
+    const now = made.get(k.replace(/\/.*\//, '/'));
+    if (!now) missing++;
+    for (const p of l.places) text += csvLine([`https://${k}`, now, p]);
   }
   writeFileSync(file, text);
   return { file, mapped: st.links.size - missing, missing };
@@ -388,7 +389,7 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
 
   if (v.map !== undefined) {
     const m = await writeMap(st, { v, env, io, cwd, sleep });
-    out.write(v.json ? `${JSON.stringify(m, null, 2)}\n` : `Wrote ${m.file}: ${many(m.mapped, 'old link')} with the new address${m.missing ? `; ${many(m.missing, 'link')} not in Strait yet (new_link is empty). See ${WHERE}` : ''}.\nYour database was not changed.\n`);
+    out.write(v.json ? `${JSON.stringify(m, null, 2)}\n` : `Wrote ${m.file}: ${many(m.mapped, 'old link')} with the new address${m.missing ? `; ${many(m.missing, 'link')} not in Strait (left out, or the import is not finished; new_link is empty). See ${WHERE}` : ''}.\nYour database was not changed.\n`);
     return m.missing ? 1 : 0;
   }
 
@@ -396,10 +397,10 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
   if (!(rate > 0 && rate <= MAX_RATE)) throw new UsageError(`--rate is requests a second to Google, up to ${MAX_RATE} (Google's own limit).`);
   if ((v.field || v.group) && !v.collection) throw new UsageError('--field and --group go with --collection.');
   const outFile = v.out === undefined ? null : target(cwd, v.out, v.force);
-  const only = (v.host ?? []).map(normalizeHost);
+  const only = (v.host ?? []).map((h) => normalizeHost(h) + (/^(?:https?:\/\/)?[^/]+((?:\/[A-Za-z0-9._~-]+)+)\/?$/i.exec(h.trim())?.[1] ?? '')); // go.hilltop.in/promo: links under a path
 
   // 1. Which project, and which sign-in.
-  const folder = readFolder(cwd);
+  const folder = readFolder(cwd, v.project);
   const files = (v.file ?? []).map((f) => resolve(cwd, f));
   const named = Boolean(v.collection || v.scan || files.length || v.refresh);
   const doneOf = new Set([...st.sources.values()].filter((s) => s.done).map((s) => s.what));
@@ -410,13 +411,13 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
   const emulator = env.FIRESTORE_EMULATOR_HOST;
   let cred = null;
   try {
-    if (wantsFirestore || v.credentials || v.project || folder.project) cred = findCredentials({ file: v.credentials && resolve(cwd, v.credentials), env });
+    if (wantsFirestore || v.credentials || folder.project) cred = findCredentials({ file: v.credentials && resolve(cwd, v.credentials), env });
   } catch (e) {
     if ((wantsFirestore && !emulator) || v.credentials) throw e;
     say(e.message); // files need no sign-in: only the app IDs are missed
   }
   // With files only, a project left over in the machine's sign-in could be another app's, so it is not used.
-  const project = v.project ?? folder.project ?? (wantsFirestore ? env.GOOGLE_CLOUD_PROJECT ?? cred?.project : undefined);
+  const project = folder.project ?? (wantsFirestore ? env.GOOGLE_CLOUD_PROJECT ?? cred?.project : undefined);
   if (project !== undefined && !/^[a-z0-9][a-z0-9.:-]{2,62}$/.test(project)) throw new UsageError(`"${project}" is not a Firebase project ID (--project).`);
   if (wantsFirestore && !project) throw new UsageError('Which Firebase project? Pass --project <id>, or run this in the folder with your .firebaserc.');
   if (wantsFirestore && !cred && !emulator) throw new UsageError('No Google sign-in on this machine. Pass a service account file with --credentials <file>, or run: gcloud auth application-default login. No access? Use an export instead: --file links.csv');
@@ -449,7 +450,7 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
   }
   const known = st.project?.id === project ? st.project : null;
   const apps = known?.apps ?? { ios: [], android: [] };
-  const domains = [...new Set([...(known?.hosts ?? []), ...folder.sites.flatMap((s) => (s ?? project ? [`${s ?? project}.web.app`, `${s ?? project}.firebaseapp.com`] : []))])];
+  const domains = [...new Set([...(known?.hosts ?? []), ...folder.hosts])];
   if (apps.ios.length + apps.android.length) say(`Apps: ${[...apps.ios.map((a) => `${a.bundleId} (iPhone)`), ...apps.android.map((a) => `${a.package} (Android)`)].join(', ')}`);
   if (domains.length) say(`Your own link domains (Firebase Hosting): ${domains.join(', ')}`);
 
@@ -492,7 +493,7 @@ export async function moveCommand({ values: v, positionals }, { out, err, env, i
 
   // 5. Where each one goes.
   const hostOf = (k) => k.slice(0, k.indexOf('/'));
-  const mine = [...st.links].filter(([k]) => !only.length || only.includes(hostOf(k)));
+  const mine = [...st.links].filter(([k]) => !only.length || only.includes(k.slice(0, k.lastIndexOf('/'))));
   if (v.refresh) for (const [, l] of mine) if (l.s !== 'ok') l.s = undefined; // ask Google again
   const pending = () => mine.filter(([, l]) => !l.s).map(([k]) => k);
   const todo = pending();

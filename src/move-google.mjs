@@ -145,6 +145,9 @@ export function firestore({ call, project, database = '(default)', base = 'https
 // ── Firebase project: apps and link domains ────────────────────────────────
 
 const list = (v) => (Array.isArray(v) ? v : []);
+const siteHosts = (site) => [`${site}.web.app`, `${site}.firebaseapp.com`];
+/** The paths a site's rewrites serve Dynamic Links under: "/promo/**" → "/promo", "/**" → "". */
+const linkPaths = (rewrites) => [...new Set(list(rewrites).filter((r) => r?.dynamicLinks === true).map((r) => /^((?:\/[A-Za-z0-9._~-]+)*)\/\*{1,2}$/.exec(r.glob ?? r.source ?? '')?.[1] ?? ''))];
 
 /** The project's apps and the Hosting domains that served Dynamic Links (the same calls as the engine's Google reader). */
 export async function readProject(call, project) {
@@ -174,15 +177,16 @@ export async function readProject(call, project) {
     const site = String(s.name ?? '').split('/').pop();
     if (!/^[a-z0-9][a-z0-9-]*$/.test(site)) continue;
     const release = list((await call(`${HO}/sites/${site}/releases?pageSize=1`)).releases)[0];
-    if (!list(release?.version?.config?.rewrites).some((r) => r.dynamicLinks === true)) continue;
-    for (const d of await all(`${HO}/projects/${project}/sites/${site}/customDomains`, 'customDomains')) hosts.push(String(d.name ?? '').split('/').pop());
-    hosts.push(`${site}.web.app`, `${site}.firebaseapp.com`);
+    const paths = linkPaths(release?.version?.config?.rewrites);
+    if (!paths.length) continue;
+    const domains = (await all(`${HO}/projects/${project}/sites/${site}/customDomains`, 'customDomains')).map((d) => String(d.name ?? '').split('/').pop());
+    for (const d of [...domains.filter(Boolean), ...siteHosts(site)]) for (const p of paths) hosts.push(d + p);
   }
-  return { apps, hosts: hosts.filter(Boolean) };
+  return { apps, hosts };
 }
 
-/** What this folder says: the default project (.firebaserc) and Hosting sites that served Dynamic Links (firebase.json). */
-export function readFolder(cwd) {
+/** What this folder says: the default project (.firebaserc) and the Hosting hosts that served Dynamic Links (firebase.json). */
+export function readFolder(cwd, named) {
   const json = (f) => {
     try {
       return JSON.parse(readFileSync(join(cwd, f), 'utf8'));
@@ -191,6 +195,10 @@ export function readFolder(cwd) {
     }
   };
   const rc = json('.firebaserc');
-  const sites = [json('firebase.json')?.hosting].flat().filter((h) => list(h?.rewrites).some((r) => r?.dynamicLinks === true));
-  return { project: rc?.projects?.default, sites: sites.map((h) => h.site ?? list(rc?.targets?.[rc?.projects?.default]?.hosting?.[h.target])[0] ?? null) };
+  const project = named ?? rc?.projects?.default;
+  const hosts = [json('firebase.json')?.hosting].flat().flatMap((h) => {
+    const site = h?.site ?? list(rc?.targets?.[project]?.hosting?.[h?.target])[0] ?? project; // the default site has the project's name
+    return site ? linkPaths(h?.rewrites).flatMap((p) => siteHosts(site).map((d) => d + p)) : [];
+  });
+  return { project, hosts };
 }

@@ -16,10 +16,11 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * A finder for old short links inside any text. `hosts`: only these hosts; empty = every *.page.link host.
- * `extra`: own domains to take as well (Firebase Hosting sites that served Dynamic Links).
+ * `extra`: own domains to take as well (Firebase Hosting sites that served Dynamic Links). A host may carry the path its
+ * links live under (go.hilltop.in/promo): the code is the one part after it.
  */
 export function linkFinder({ hosts = [], extra = [] } = {}) {
-  const own = [...hosts, ...(hosts.length ? [] : extra)].map(escapeRe);
+  const own = [...hosts, ...(hosts.length ? [] : extra)].sort((a, b) => b.length - a.length).map(escapeRe);
   const any = hosts.length ? own : [String.raw`(?!preview\.)[a-z0-9-]+\.page\.link`, ...own];
   const re = new RegExp(String.raw`(?<![A-Za-z0-9.-])(${any.join('|')})\/(?:(\?(?:[^\s"'<>]*&)?link=)|([A-Za-z0-9._~-]+)(\/[A-Za-z0-9])?)`, 'gi');
   return (text) => {
@@ -28,7 +29,7 @@ export function linkFinder({ hosts = [], extra = [] } = {}) {
     for (const [, host, isLong, word, more] of String(text).matchAll(re)) {
       if (isLong) long++; // a long link: its destination is inside it, there is no code to move
       const code = word?.replace(/\.+$/, ''); // a full stop after a link in a sentence
-      if (code && !more && CODE.test(code) && !NOT_CODES.has(code)) found.push(`${host.toLowerCase()}/${code}`);
+      if (code && !more && CODE.test(code) && !NOT_CODES.has(code)) found.push(`${host.replace(/^[^/]+/, (h) => h.toLowerCase())}/${code}`);
     }
     return { found, long };
   };

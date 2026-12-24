@@ -174,8 +174,8 @@ move firebase options (Beta; Firebase Dynamic Links ends on 11 January 2027)
   --scan                  Look at every collection as well as the --file you pass
   --database <id>         Firestore database, when it is not (default)
   --file <path>           A Google Takeout zip, or an export as CSV, NDJSON, JSON or SQL, also .gz (repeatable)
-  --host <host>           Only take links on this host (repeatable). Default: every page.link host and the domains
-                          your Firebase Hosting served links on
+  --host <host>           Only take links on this host, or host and path like go.acme.com/promo (repeatable).
+                          Default: every page.link host and the domains your Firebase Hosting served links on
   --max-reads <n>         Documents this run may read from Firestore (default 50000, Google's free amount a day)
   --rate <n>              Requests a second to Google when asking where links go (default and most: 5)
   --yes, -y               Send. Needs a mover token from Strait › Your links › Bring your links › Firebase ›

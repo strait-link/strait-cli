@@ -24,6 +24,7 @@ test('finds short links in any text, only on page.link and the hosts it is given
   assert.deepEqual(f(`https://${H}/a/b https://hilltop.in/aBcD https://xlinks.hilltop.in/a https://${H}/robots.txt`), []);
   assert.deepEqual(f(`https://preview.page.link/${H}/aBcD`), [`${H}/aBcD`]);
   assert.deepEqual(find(`https://${H}/?link=https%3A%2F%2Fhilltop.in&apn=x https://${H}/?apn=x&link=y`), { found: [], long: 2 });
+  assert.deepEqual(linkFinder({ extra: ['go.hilltop.in', 'go.hilltop.in/Promo'] })('https://GO.hilltop.in/Promo/x https://go.hilltop.in/y https://go.hilltop.in/other/z').found, ['go.hilltop.in/Promo/x', 'go.hilltop.in/y']);
   assert.deepEqual(linkFinder({ hosts: ['links.hilltop.in'] })(`https://${H}/a https://links.hilltop.in/b`).found, ['links.hilltop.in/b']);
 });
 
@@ -277,6 +278,21 @@ test('own Hosting domains count as old hosts; firebase.json and .firebaserc are 
   assert.match(r.out, /2 ready to move/);
 });
 
+test('links under a path: from the Hosting rewrite or --host, sent and mapped with the whole old address', async () => {
+  const dir = tmp();
+  writeFileSync(join(dir, 'firebase.json'), JSON.stringify({ hosting: { rewrites: [{ source: '/promo/**', dynamicLinks: true }, { source: '**', destination: '/index.html' }] } }));
+  writeFileSync(join(dir, 'l.txt'), `https://${PROJECT}.web.app/promo/a https://${PROJECT}.web.app/about https://go.hilltop.in/promo/b`);
+  const w = world({ links: { [`${PROJECT}.web.app/promo/a`]: longLink(`${PROJECT}.web.app`, 'https://hilltop.in/a'), 'go.hilltop.in/promo/b': longLink('go.hilltop.in', 'https://hilltop.in/b') } });
+  const r = JSON.parse((await run(w, dir, ['--project', PROJECT, '--file', 'l.txt', '--json'])).out);
+  assert.deepEqual([r.found, r.ready], [1, 1]);
+  const own = await run(w, dir, ['--file', 'l.txt', '--host', 'https://go.hilltop.in/promo/', '--yes'], { STRAIT_MOVER_TOKEN: TOKEN });
+  assert.equal(own.code, 0, own.err);
+  assert.deepEqual([...w.received.get(TOKEN.split('.')[1]).keys()], ['https://go.hilltop.in/promo/b']);
+  w.io.fetch = async () => Response.json({ links: [{ shortUrl: 'https://hilltop.strait.link/b', legacyHost: 'go.hilltop.in', legacyCode: 'b' }], nextCursor: null });
+  await run(w, dir, ['--map', 'm.csv'], { STRAIT_SECRET_KEY: 'st_live_0123456789abcdef' });
+  assert.match(readFileSync(join(dir, 'm.csv'), 'utf8'), /^https:\/\/go\.hilltop\.in\/promo\/b,https:\/\/hilltop\.strait\.link\/b,l\.txt$/m);
+});
+
 test('sign-ins: gcloud file with a quota project, a refused one, one it cannot use, none', async () => {
   const dir = tmp();
   const f = join(dir, 'adc.json');
@@ -399,7 +415,7 @@ test('--map writes the exact new address of each old link and where it was found
   };
   const r = await run(w, dir, ['--map', 'm.csv'], { STRAIT_SECRET_KEY: 'st_live_0123456789abcdef' });
   assert.equal(r.code, 1); // c1 is not in Strait yet
-  assert.match(r.out, /1 old link with the new address; 1 link not in Strait yet/);
+  assert.match(r.out, /1 old link with the new address; 1 link not in Strait \(left out, or/);
   assert.equal(readFileSync(join(dir, 'm.csv'), 'utf8'), `old_link,new_link,found_in\nhttps://${H}/c0,https://hilltop.strait.link/c0-2,users/u00000#invite.shortLink\nhttps://${H}/c0,https://hilltop.strait.link/c0-2,orders/o1#invite.shortLink\nhttps://${H}/c1,,users/u00001#invite.shortLink\n`);
   assert.equal(pages.length, 3);
 });
