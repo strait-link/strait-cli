@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `strait init` marks "Install the SDK" `[already done]` only when every package its file imports is in the project.
+  An app set up from the docs' React Native install line has no `react-native-device-info` (Flutter:
+  `package_info_plus`), so the step was hidden and the build could not find the module.
+- `strait --version` prints the version (it printed the help and exited 2).
+
 ## 0.5.0 (not published yet)
 
 - `strait move firebase` (Beta, docs/adr/0004): moves the Firebase Dynamic Links your app made. Google ends the service on

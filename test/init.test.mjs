@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CLI_VERSION } from '../src/version.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { main } from '../src/cli.mjs';
@@ -349,4 +350,12 @@ test('J15: React Native prints the StraitUpdateSheet mount step; Android sets ap
   assert.match(a.out, /StraitLinks\.client\.onUpdateRequired/);
   const files = listAll(dir).filter((f) => f.endsWith('.kt') && /StraitLinks/.test(readFileSync(join(dir, f), 'utf8')));
   assert.ok(files.some((f) => /appVersion = \{/.test(readFileSync(join(dir, f), 'utf8'))), files.join());
+});
+
+test('--version prints the package version', async () => {
+  for (const flag of ['--version', '-v']) {
+    const r = await run([flag]);
+    assert.equal(r.code, 0);
+    assert.equal(r.out, `${CLI_VERSION}\n`);
+  }
 });

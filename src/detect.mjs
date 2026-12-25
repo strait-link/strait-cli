@@ -29,6 +29,12 @@ const first = (dir, names) => names.map((n) => join(dir, n)).find((p) => existsS
 // The React Native SDK under its npm name, or its pre-rename name (GitHub installs of older tags).
 const hasRnSdk = (deps) => Boolean(deps[PACKAGES.reactNative] || deps['@strait/sdk-react-native']);
 
+// "Installed" means the SDK and every package the file we write imports: the docs' install line has fewer, and
+// "[already done]" on the install step then hid a build that can't find its module.
+const RN_HELPERS = ['@react-native-async-storage/async-storage', 'react-native-play-install-referrer'];
+const FLUTTER_PACKAGES = ['strait_sdk', 'app_links', 'shared_preferences', 'play_install_referrer', 'flutter_timezone', 'package_info_plus'];
+const hasRnPackages = (deps, extra) => hasRnSdk(deps) && [...RN_HELPERS, extra].every((name) => Boolean(deps[name]));
+
 export function gradlePackage(text) {
   if (!text) return null;
   const m = /\bapplicationId\s*(?:=\s*)?["']([A-Za-z][\w.]*)["']/.exec(text) ?? /\bnamespace\s*(?:=\s*)?["']([A-Za-z][\w.]*)["']/.exec(text);
@@ -103,7 +109,7 @@ export function detectProject(dir) {
       androidPackage: expo.android?.package ?? null,
       iosBundleId: expo.ios?.bundleIdentifier ?? null,
       scheme: typeof scheme === 'string' ? scheme : null,
-      sdkInstalled: hasRnSdk(deps),
+      sdkInstalled: hasRnPackages(deps, 'expo-application'),
       dynamicConfig: !app && Boolean(first(dir, ['app.config.js', 'app.config.ts'])),
       androidDir: join(dir, 'android'),
     });
@@ -117,7 +123,7 @@ export function detectProject(dir) {
       ...iosDelegates(dir),
       appName: readJson(join(dir, 'app.json'))?.name ?? pkg.name ?? null,
       androidPackage: gradlePackage(read(first(join(dir, 'android/app'), ['build.gradle', 'build.gradle.kts']) ?? '')),
-      sdkInstalled: hasRnSdk(deps),
+      sdkInstalled: hasRnPackages(deps, 'react-native-device-info'),
       androidDir: join(dir, 'android'),
     });
   }
@@ -127,7 +133,7 @@ export function detectProject(dir) {
       framework: 'flutter',
       appName: /^name:\s*(\S+)/m.exec(pubspec)?.[1] ?? null,
       androidPackage: gradlePackage(read(first(join(dir, 'android/app'), ['build.gradle', 'build.gradle.kts']) ?? '')),
-      sdkInstalled: /^\s{2}strait_sdk:/m.test(pubspec),
+      sdkInstalled: FLUTTER_PACKAGES.every((name) => new RegExp(`^\\s{2}${name}:`, 'm').test(pubspec)),
       androidDir: join(dir, 'android'),
     });
   }
@@ -139,7 +145,7 @@ export function detectProject(dir) {
       framework: 'android',
       appName: /rootProject\.name\s*=\s*["']([^"']+)["']/.exec(read(first(dir, ['settings.gradle.kts', 'settings.gradle']) ?? '') ?? '')?.[1] ?? null,
       androidPackage: gradlePackage(appGradleText),
-      sdkInstalled: /strait-sdk-android/.test(appGradleText),
+      sdkInstalled: ['strait-sdk-android', 'installreferrer', 'lifecycle-process'].every((name) => appGradleText.includes(name)),
       androidDir: dir,
       sourceRoot: androidSourceRoot(join(dir, 'app')),
     });
