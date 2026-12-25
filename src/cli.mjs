@@ -215,6 +215,10 @@ export async function main(argv, io = {}) {
   const env = io.env ?? process.env;
   const isTTY = io.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const cmd = argv[0]?.startsWith('-') ? undefined : argv[0];
+  if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
+    out.write(`${CLI_VERSION}\n`);
+    return 0;
+  }
   if (!cmd || !(cmd in OPTIONS)) {
     const help = !cmd && argv.some((a) => a === '--help' || a === '-h');
     if (cmd) err.write(`Unknown command "${cmd}".\n\n${HELP}`);
