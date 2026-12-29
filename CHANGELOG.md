@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (29 Dec 2026)
 
 - `strait init --dry-run` works without `--key` and `--host`: it shows the files with example values and says so (it stopped
   with "Missing --key and --host").
