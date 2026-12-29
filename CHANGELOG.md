@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.5.1 (not published yet)
+## Unreleased
+
+- `strait init --dry-run` works without `--key` and `--host`: it shows the files with example values and says so (it stopped
+  with "Missing --key and --host").
+
+## 0.5.1 (25 Dec 2026)
 
 - `strait init` marks "Install the SDK" `[already done]` only when every package its file imports is in the project.
   An app set up from the docs' React Native install line has no `react-native-device-info` (Flutter:

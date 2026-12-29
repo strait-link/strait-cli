@@ -276,12 +276,18 @@ export async function main(argv, io = {}) {
       }
     }
     const missing = [!key && '--key', !host && '--host'].filter(Boolean);
-    if (missing.length) throw new UsageError(`Missing ${missing.join(' and ')}. Pass them as flags, or run in a terminal to be asked.`);
+    // A dry run writes nothing, so it works before sign-up: example values stand in, and the output says so.
+    const example = v['dry-run'] && missing.length ? `\nNote: no ${missing.join(' or ')} given, so the files above show example values. A real run needs yours (https://app.straitlink.in/dev/keys).\n` : '';
+    if (example) {
+      key ??= `st_pub_live_${'0'.repeat(32)}`;
+      host ??= 'yourshop.strait.link';
+    } else if (missing.length) throw new UsageError(`Missing ${missing.join(' and ')}. Pass them as flags, or run in a terminal to be asked.`);
 
     const plan = planInit({ dir, key, host, scheme, framework: v.framework, force: v.force });
     if (v['dry-run']) {
       out.write(formatPlan(plan, { dryRun: true }) + '\n');
       if (plan.conflicts.length) out.write(`\nNote: ${plan.conflicts.join(', ')} already exists; a real run needs --force.\n`);
+      out.write(example);
       return 0;
     }
     writeFiles(plan);
