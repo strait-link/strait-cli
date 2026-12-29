@@ -133,6 +133,16 @@ test('Android (Kotlin): StraitLinks.kt in the app package, Gradle lines from the
   assert.doesNotMatch(r.out, /Xcode/, 'a Kotlin Android app has no iPhone project');
 });
 
+test('--dry-run works before sign-up: example values, said so, and nothing written', async () => {
+  const dir = copyFixture('expo-router');
+  const r = await run(['init', dir, '--dry-run']);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /yourshop\.strait\.link/);
+  assert.match(r.out, /no --key or --host given, so the files above show example values/);
+  const real = await run(['init', dir, '--yes']);
+  assert.equal(real.code, 2);
+});
+
 test('--dry-run writes nothing and shows the file contents', async () => {
   const dir = copyFixture('rn-bare');
   const before = listAll(dir);
